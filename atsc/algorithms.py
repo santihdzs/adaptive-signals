@@ -87,6 +87,37 @@ def hill_climb(obj, ctx, rng=None, step=1, init=None, deltas=(5, 1)):
     return cur, _info(obj, t0, e0, J=J, iters=iters)
 
 
+def simulated_annealing(obj, ctx, rng, step=1, init=None, iters_per_dim=250, t0_frac=0.02, tend_frac=1e-4):
+    """random single transfers, metropolis acceptance, geometric cooling, returns the best plan seen."""
+    t0, e0 = time.perf_counter(), obj.evals
+    x = obj.x
+    n = x.n_stages
+    cur = init or (tuple(ctx.prev),) * obj.H
+    J = obj.evaluate(ctx, cur)
+    best, bestJ = cur, J
+    budget = iters_per_dim * obj.H * (n - 1)
+    T = max(t0_frac * J, 1e-9)
+    alpha = (tend_frac / t0_frac) ** (1.0 / max(budget - 1, 1))
+    accepted = 0
+    for _ in range(budget):
+        k = rng.integers(obj.H)
+        a, b = rng.choice(n, 2, replace=False)
+        d = step * int(rng.integers(1, 6))
+        p = list(cur[k])
+        p[a] -= d
+        p[b] += d
+        if p[a] >= x.gmin[a] and p[b] <= x.gmax[b]:
+            cand = cur[:k] + (tuple(p),) + cur[k + 1:]
+            c = obj.evaluate(ctx, cand)
+            if c <= J or rng.random() < math.exp(-(c - J) / T):
+                cur, J = cand, c
+                accepted += 1
+                if J < bestJ:
+                    best, bestJ = cur, J
+        T *= alpha
+    return best, _info(obj, t0, e0, J=bestJ, accepted=accepted)
+
+
 def _range(x, s, budget_left, step):
     """grid values for stage s given the green still to share among stages 0..s"""
     lo_rest = sum(x.gmin[:s])
@@ -117,4 +148,5 @@ def feasible_plans(x, step=1):
 ALGORITHMS = {
     "Greedy": greedy,
     "HC": hill_climb,
+    "SA": simulated_annealing,
 }
