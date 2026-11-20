@@ -145,8 +145,108 @@ def feasible_plans(x, step=1):
     return out
 
 
+def _hull(x, free, P):
+    """windows that contain every feasible green of the free stages 0..free-1, which share [0, P)"""
+    w = []
+    for s in range(free):
+        st = sum(x.gmin[j] + x.clearance[j] for j in range(s))
+        st = max(st, P - x.clearance[s] - x.gmax[s] - sum(x.gmax[j] + x.clearance[j] for j in range(s + 1, free)))
+        en = P - x.clearance[s] - sum(x.gmin[j] + x.clearance[j] for j in range(s + 1, free))
+        en = min(en, sum(x.gmax[j] + x.clearance[j] for j in range(s)) + x.gmax[s])
+        w.append((max(st, 0), max(en, st)))
+    return w
+
+
+def branch_and_bound(obj, ctx, rng=None, step=1, incumbent=None, max_nodes=None):
+    """exact minimum of J over the discretised plan space (up to the grid step).
+
+    branching: cycle by cycle, stages from last to first (stage 0 takes the remainder).
+    bound: assigned stages use their exact windows; free stages get the hull of every window they could
+    still occupy. a longer green window never increases a fluid queue, so every cost term is bounded below;
+    the change cost of a partly fixed cycle is bounded by the triangle inequality.
+    """
+    t0, e0 = time.perf_counter(), obj.evals
+    x = obj.x
+    n, H, C = x.n_stages, obj.H, x.cycle
+    if incumbent is None:
+        incumbent, _ = greedy(obj, ctx, step=step)
+    best = [obj.evaluate(ctx, incumbent), incumbent]
+    free_cycle = _hull(x, n, C)
+    nodes = [0]
+    capped = [False]
+
+    def suffix_windows(tail):
+        w, t = [], C
+        for s in range(n - 1, n - 1 - len(tail), -1):
+            g = tail[s - (n - len(tail))]
+            t -= x.clearance[s]
+            w.append((t - g, t))
+            t -= g
+        return list(reversed(w)), t
+
+    def bound(q, tot, moved, k, tail, prev):
+        fixed, P = suffix_windows(tail)
+        if tail:
+            # change already forced in this cycle: fixed stages exactly, free stages by the triangle inequality
+            free = n - len(tail)
+            left = x.green_budget - sum(tail)
+            moved = moved + 0.5 * (sum(abs(g - prev[free + j]) for j, g in enumerate(tail))
+                                   + abs(left - sum(prev[:free])))
+        wins = _hull(x, n - len(tail), P) + fixed
+        q2, ar = obj.roll(ctx, q, wins)
+        tt = [tot[i] + ar[i] for i in range(obj.m)]
+        for _ in range(k + 1, H):
+            q2, ar = obj.roll(ctx, q2, free_cycle)
+            for i in range(obj.m):
+                tt[i] += ar[i]
+        return obj.assemble(ctx, tt, q2, moved)[0]
+
+    def finish_cycle(q, tot, moved, prev, plan):
+        q2, ar = obj.roll(ctx, q, x.windows(plan))
+        tt = [tot[i] + ar[i] for i in range(obj.m)]
+        mv = moved + 0.5 * sum(abs(plan[s] - prev[s]) for s in range(n))
+        return q2, tt, mv
+
+    def dfs(k, q, tot, moved, prev, done, tail):
+        if max_nodes and nodes[0] >= max_nodes:
+            capped[0] = True
+            return
+        s = n - 1 - len(tail)
+        left = x.green_budget - sum(tail)
+        children = []
+        for g in _range(x, s, left, step):
+            nodes[0] += 1
+            t2 = (g,) + tail
+            if s == 1:
+                plan = (left - g,) + t2
+                q2, tt, mv = finish_cycle(q, tot, moved, prev, plan)
+                if k == H - 1:
+                    obj.evals += 1
+                    J = obj.assemble(ctx, tt, q2, mv)[0]
+                    if J < best[0] - 1e-12:
+                        best[0], best[1] = J, done + (plan,)
+                    continue
+                lb = bound(q2, tt, mv, k + 1, (), plan)
+                children.append((lb, plan, q2, tt, mv))
+            else:
+                children.append((bound(q, tot, moved, k, t2, prev), t2))
+        children.sort(key=lambda c: c[0])
+        for c in children:
+            if c[0] >= best[0] - 1e-12:
+                break
+            if s == 1:
+                _, plan, q2, tt, mv = c
+                dfs(k + 1, q2, tt, mv, plan, done + (plan,), ())
+            else:
+                dfs(k, q, tot, moved, prev, done, c[1])
+
+    dfs(0, list(ctx.q0), [0.0] * obj.m, 0.0, tuple(ctx.prev), (), ())
+    return best[1], _info(obj, t0, e0, J=best[0], nodes=nodes[0], capped=capped[0])
+
+
 ALGORITHMS = {
     "Greedy": greedy,
     "HC": hill_climb,
     "SA": simulated_annealing,
+    "BB": branch_and_bound,
 }
