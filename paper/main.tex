@@ -1,0 +1,104 @@
+\documentclass[pdftex,11pt,a4paper]{article} 
+% margin size
+\usepackage[margin=1in]{geometry}
+
+% Math and algorithms
+\usepackage{amsmath,amssymb,amsthm,esint}  % For both in-line and equation mode
+\usepackage{bbm}
+\usepackage{mathdots}
+\usepackage{bm}
+\usepackage{algorithm}
+\usepackage{algorithmic} % Algorithm styles, need to be nested for the example shown
+\usepackage{aliascnt}
+\numberwithin{equation}{section} % Numbering of our equations per section
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\usepackage{setspace} %Spacing on the front page for crest and titles
+\usepackage[]{fncychap} % Styles can be Sonny, Lenny, Glenn, Conny, Rejne, Bjarne and Bjornstrup
+\usepackage[hyphens]{url} % Deals with hyphens in urls to make them clickable
+\usepackage{xcolor} % Great if you want coloured text
+
+% Figures
+\usepackage{wrapfig}
+\usepackage{graphicx} % Inserting images
+\graphicspath{ {figures/} } 
+\usepackage{caption}
+\usepackage{float}
+
+% Tables
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow} 
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{4pt}
+
+% Appendix
+\usepackage{appendix} 
+
+\usepackage{natbib}
+\usepackage{comment}
+
+% Tikz figures
+\usepackage{tikz}
+\newcommand{\ImageWidth}{14cm} 
+\usetikzlibrary{decorations.pathreplacing,positioning, arrows.meta} 
+
+% Fancy headers and footnotes
+\usepackage{fancyhdr}
+\usepackage[symbol]{footmisc}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}} 
+
+% Hyperlinks and auto-references
+\usepackage[hidelinks]{hyperref}  
+\def\sectionautorefname{Section}
+\def\appendixname{Appendix}
+\newcommand{\propositionautorefname}{Proposition}
+\newcommand{\definitionautorefname}{Definition}
+\newcommand{\corollaryautorefname}{Corollary}  
+
+\setlength{\footnotesep}{0.5cm}
+\input{generated/numbers}
+% twelve-page limit: let floats share pages with text
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\captionsetup{font=small,skip=4pt}
+\setlength{\bibsep}{1pt}
+\renewcommand{\bibfont}{\footnotesize}
+% tighter run-in paragraphs and section heads for the twelve-page limit
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.2ex \@plus .5ex \@minus .2ex}{-1em}{\normalfont\normalsize\bfseries}}
+\renewcommand\section{\@startsection{section}{1}{\z@}{2.2ex \@plus .6ex \@minus .2ex}{1.2ex \@plus .2ex}{\normalfont\large\bfseries}}
+\makeatother
+\defcitealias{semexcc1010}{SEMEX plan CC 1010}
+\defcitealias{semexdistritotec}{SEMEX Distrito Tec study}
+%%%%%%%%%%%%%%%%%%%%%%%%%% DOCUMENT STARTS %%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
+
+\begin{document} 
+% Front page 
+\input{preamble/contents}
+\input{preamble/front-page}
+
+% Sections
+\input{sections/Introduction}
+\input{sections/Data}
+\input{sections/Objective}
+\input{sections/Algorithms}
+\input{sections/HyperHeuristic}
+\input{sections/Complexity}
+\input{sections/Results}
+\input{sections/Discussion}
+\input{sections/Conclusion}
+
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{apalike}
+\bibliography{references}
+
+\end{document}
