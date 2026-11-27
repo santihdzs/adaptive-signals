@@ -1,0 +1,31 @@
+\section{Optimization objective and operational constraints}\label{sec:objective}
+
+\paragraph{Decisions and constraints.} At the start of every cycle the controller chooses the greens of the next $H=\Horizon$ cycles, $\mathbf{g}_k=(g_{k,1},g_{k,2},g_{k,3})$, and applies only the first, a receding horizon as in OPAC \citep{gartner1983}. A plan is feasible if and only if
+\begin{equation}
+  \textstyle\sum_{s}\left(g_{k,s}+Y_s+R_s\right)=C=150,\qquad g^{\min}_s\le g_{k,s}\le g^{\max}_s,\qquad g_{k,s}\in\mathbb{Z},
+  \label{eq:feasible}
+\end{equation}
+with the stage order and the amber $Y_s$ and all-red $R_s$ fixed at their documented values, so only compatible movements ever share green. The cycle stays at 150 s because 1010 is coordinated with 1008 and 1009 (offset 131 s): changing one controller's cycle breaks the green wave, while changing splits keeps the offsets \citep{reig2025}. Minimum greens (16/15/16 s) cover walk plus pedestrian clearance on every crosswalk. VISTRO's maximum greens (66/36/37 s) equal the programmed splits minus clearance and describe the plan, not a physical limit: the actuated controller already runs the arterial near 81 s. We therefore allow 1.5 times the SEMEX green (99/54/55 s), an assumption that keeps plans auditable. Adaptive plans exceed the documented side-street maxima in \ExceedDocMax\% of cycles (\ExceedDocMaxSurge\% in the surge, never above \MaxSideGreen\ s). One function, \texttt{violations()}, checks \eqref{eq:feasible}: every algorithm's output passes through it, the simulator asserts it before applying a plan, and tests cover each rule.
+
+\paragraph{Queue model.} Each lane group is a point queue (store-and-forward, \citealp{aboudolas2009}), $\dot q_i=\lambda_i-s_i\,\mathbb{1}[t\in G_i]\,\mathbb{1}[q_i>0]$, with $G_i$ the green window of its stage. The controller integrates it in closed form over the horizon using the last cycle's detector counts, exponentially smoothed ($\alpha=0.5$), and the current queues from the queue detectors that CC 1010 places on every approach. The same model with stochastic arrivals at 1 s resolution is the evaluation simulator.
+
+\paragraph{Objective.} With $N=\sum_i\big(q_i(0)+\hat\lambda_i HC\big)$ the vehicles involved in the horizon,
+\begin{equation}
+\begin{aligned}
+  J(\mathbf{g})={}&\underbrace{\frac{1}{N}\sum_i\int_0^{HC}\!q_i\,dt}_{\text{mean delay}}
+  +\underbrace{\frac{1}{N}\sum_i q_i(HC)\,r_i^{\min}}_{\text{residual queue}}\\
+  &+w_B\,\underbrace{\max_{A}\frac{\sum_{i\in A}\int q_i\,dt}{N_A}}_{\text{worst approach}}
+  +w_C\,\underbrace{\tfrac12\textstyle\sum_{k,s}|g_{k,s}-g_{k-1,s}|}_{\text{green moved [s]}}
+\end{aligned}
+\label{eq:J}
+\end{equation}
+\emph{Mean delay} (s/veh), the queue integral per vehicle, is what drivers feel and what HCM level of service rests on \citep{hcm2010}. \emph{Residual queue}: each vehicle still waiting at the end of the horizon waits at least the shortest red of its stage, $r_i^{\min}=C-g^{\max}_s-Y_s-R_s$, so the term is in s/veh, needs no weight, and stops the finite horizon from pushing queues past its end; these vehicles cause cycle failures and reach the 130 m queue detectors. \emph{Worst approach} (s/veh) balances service: the mean is dominated by the 2733 veh/h eastbound arterial and alone would starve the Edison approaches, which also serve the pedestrians crossing Ruiz Cortines. \emph{Green moved} (s) penalises changes that do not pay for themselves: they disturb progression and driver expectation, and chase counting noise, since a 136 veh/h lane receives about 6 vehicles per cycle and one cycle's count errs by about 40\%.
+
+\paragraph{Weights.} $w_B$ and $w_C$ express policy and were fixed on the training scenarios with hill climbing (\autoref{tab:weights}). We take the largest $w_B$ whose mean delay stays within 5\% of that without a balance term, then the largest $w_C$ that costs at most 1\% more delay: $w_B=\WBalance$ and $w_C=\WChange$ s/veh per second moved. On training data this cuts the worst-approach delay from \TrainWorstNoBal\ to \TrainWorstSel\ s/veh for a mean delay of \TrainDelaySel\ instead of \TrainDelayNoBal. A large change weight ($w_C=0.5$) freezes the plan in force and the delay explodes.
+
+\begin{table}[t]
+  \centering
+  \caption{Weight selection on the training scenarios (hill climbing). Each cell: mean delay / worst-approach delay (s/veh) / green moved per cycle (s). Bold: selected.}
+  \label{tab:weights}
+  \input{tables/weights}
+\end{table}
