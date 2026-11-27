@@ -1,0 +1,12 @@
+\begin{scriptsize}
+\begin{tabular}{llcrrr}
+\toprule
+Algorithm & Time per decision & Space & Slope & min ms & max ms \\
+\midrule
+Greedy & $O(\tfrac{G}{\Delta}\log n + Hm)$ & $O(n)$ & 0.05 & 0.03 & 0.2 \\
+Hill climbing & $O(I\,H^2 n^2 m)$ & $O(Hn)$ & 0.10 & 0.09 & 0.6 \\
+Simulated annealing & $O(B\,Hm)$, $B = 250\,H(n-1)$ & $O(Hn)$ & 0.11 & 3.93 & 26.4 \\
+Branch and bound & $O(|\mathcal{X}_1|^H H m)$ worst case & $O(H\,\tfrac{G}{\Delta})$ & 0.59 & 1.67 & 9287.5 \\
+\bottomrule
+\end{tabular}
+\end{scriptsize}
