@@ -1,0 +1,30 @@
+\section{Complexity and performance analysis}\label{sec:complexity}
+
+With $n=3$ stages, $m=5$ lane groups, $G=139$ s of green, grid step $\Delta$ and horizon $H$, one evaluation of $J$ integrates $Hm$ closed-form queue segments, $O(Hm)$. \autoref{tab:complexity} (top) lists the resulting bounds. Greedy makes $(G-\sum g^{\min})/\Delta$ heap operations and one evaluation, independent of $H$. Hill climbing evaluates $Hn(n-1)$ neighbours per iteration, and each improvement moves at least $\Delta$ s within bounded ranges, so $I=O(HG/\Delta)$; starting from the plan in force, $I$ is a handful in practice. Annealing has a fixed budget. Branch and bound visits $O(|\mathcal{X}_1|^H)$ leaves in the worst case with $|\mathcal{X}_1|=O((G/\Delta)^{n-1})$, exponential in $H$, while depth-first search keeps only one path with its sorted children in memory.
+We timed all four on the same eight peak-hour decision states while growing $|\mathcal{X}|$ through $H\in\{1,\dots,4\}$ and $\Delta\in\{1,2,5\}$ s (\autoref{fig:runtime}, \autoref{tab:complexity}). The slopes of log-time against $\log|\mathcal{X}|$ match the analysis: greedy is flat (\SlopeGreedy), hill climbing and annealing grow slowly (\SlopeHC, \SlopeSA), and branch and bound is steepest (\SlopeBB). It takes \BBmsHOne\ ms at $H=1$, \BBmsHTwo\ ms at $H=2$ and at least \BBsHThree\ s at $H=3$ with 1 s resolution (the scaling run caps the search at \BBNodeCap\ nodes, and every state hit the cap), against \HCmsHThree\ ms for hill climbing. The bound prunes all but a small fraction of the $|\mathcal{X}_1|^2\approx2.4\times10^6$ plans at $H=2$, yet the growth stays exponential: exact search fits a 150 s cycle only for short horizons.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_runtime.pdf}
+  \caption{Time and objective evaluations (nodes for branch and bound) per decision against the size of the plan space, median over eight peak-hour states; ``cap'': node limit reached, a lower bound.}
+  \label{fig:runtime}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Complexity per decision: derived bounds and measured slope of $\log t$ against $\log|\mathcal{X}|$ (top); optimality gap against branch and bound and effort on the \NStates\ evaluation decision states (bottom).}
+  \label{tab:complexity}
+  \input{tables/complexity}\\[2mm]
+  \input{tables/effort}
+\end{table}
+
+\paragraph{Optimality and effort.} On the evaluation decision states (\autoref{tab:complexity}, bottom), greedy is exact in only \OptGreedy\% of the states, with a mean gap of \GapGreedy\% (worst \GapMaxGreedy\%), because it ignores balance and change costs. Hill climbing is exact in \OptHC\%, with a mean gap of \GapHC\% and a worst case of \GapMaxHC\%: the kinks of the change penalty create local optima that steepest descent cannot leave, although they cost little. Annealing escapes most of them, exact in \OptSA\% of the states, for \SAoverHC\ times the time of hill climbing.
+
+\paragraph{Boundary cases and physical rules.} \autoref{tab:boundary} drives every algorithm through constant demand at the edges of the model. With zero demand nothing queues and the plan stays put. With all demand at 1.6 times the peak, stage 1 sits at or near its 99 s maximum and queues grow without bound, since no feasible plan has the capacity. With no side-street demand, stage 1 again reaches its maximum and the side stages must share the remaining 40 s (20/20): the fixed cycle forces green to be shown where nobody needs it, a direct cost of coordination. With the arterial at 1.6 times the peak, its maximum binds as well. Across every run of every experiment the checker recorded zero violations, and the simulator refuses plans with a 149 or 151 s cycle, greens outside the bounds or fractional seconds.
+
+\begin{table}[t]
+  \centering
+  \caption{Boundary cases (constant demand, 3 h): mean green of S1/S2/S3 per algorithm, range over all algorithms (s), feasibility violations and mean delay (s/veh).}
+  \label{tab:boundary}
+  \input{tables/boundary}
+\end{table}
