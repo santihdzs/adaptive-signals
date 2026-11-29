@@ -1,0 +1,46 @@
+\section{Experimental methodology and results}\label{sec:results}
+
+\paragraph{Protocol.} Nine controllers (Fixed-P, Fixed-V, the training-tuned Fixed-T and Fixed-D, greedy, HC, SA, B\&B and the hyper-heuristic HH) run each evaluation scenario with \NSeeds\ seeds. Within a seed all see the same arrivals, first cycle and simulator, so differences come from the decisions alone. The simulator, not the controllers' model, measures mean and worst-approach delay (queue integral per arrived vehicle), mean and maximum queue, overflow (vehicles still queued when their green ends), throughput, green moved and time per decision (a laptop with eight parallel workers).
+
+\begin{table}[t]
+  \centering
+  \caption{Indicators per scenario, mean over \NSeeds\ seeds: mean delay $d$ and worst-approach delay $d_w$ (s/veh), mean and maximum queued vehicles, overflow (veh per cycle), green moved $\Delta g$ (s per cycle) and computation time per decision. Seed-to-seed standard deviations of $d$ are at most \SdMaxAdaptive\ s for the adaptive controllers and at most \SdMaxFixed\ s for the fixed plans (\SdMaxFixedWhere). Throughput is demand-limited: \ThrNormal, \ThrPeak\ and \ThrSurge\ veh/h across controllers, except Fixed-P at the peak (\ThrPeakFixedP).}
+  \label{tab:kpi}
+  \input{tables/kpi}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_kpi.pdf}
+  \caption{Mean and worst-approach delay per controller and scenario (log scale, bars: $\pm$ one standard deviation across seeds).}
+  \label{fig:kpi}
+\end{figure}
+
+\paragraph{Against the baselines.} Run as pure fixed time, the programmed SEMEX split collapses at the peak: eastbound demand exceeds its 66 s green, delay reaches \DelayPeakFixedP\ s/veh and the maximum queue \QmaxPeakFixedP\ vehicles on average (\autoref{tab:kpi}, \autoref{fig:queue}). The field controller is actuated and lends unused side-street green to the arterial, so this overstates the real problem. Against Fixed-V, B\&B still cuts mean delay by \ImpNormalBBvsFixedV\%, \ImpPeakBBvsFixedV\% and \ImpSurgeBBvsFixedV\% (normal, peak, surge), the other algorithms within about one second, mostly through eastbound Ruiz Cortines (\DelayPeakFixedVEB\ to \DelayPeakBBEB\ s/veh at the peak). Differences against the fixed plans are many times the seed spread; among greedy, SA and B\&B they are below it, and HC trails by one to two standard deviations.
+
+\paragraph{Re-splitting or adapting?} Fixed-T (\FixedTPlan\ s) is the fixed plan that minimises mean plus $w_B$ times worst-approach delay on the training scenarios; Fixed-D (\FixedDPlan\ s) minimises mean delay alone. Fixed-D matches the adaptive controllers in normal traffic (\DelayNormalFixedD\ against \DelayNormalBB\ s/veh) and nearly at the peak (\DelayPeakFixedD\ against \DelayPeakBB), and B\&B beats Fixed-T by \ImpNormalBBvsFixedT\%, \ImpPeakBBvsFixedT\% and \ImpSurgeBBvsFixedT\%. Most of the steady-traffic gain over Fixed-V is therefore a \emph{static} re-split toward the arterial, which SEMEX could program today. Adaptation adds robustness: under the surge Fixed-D collapses to \DelaySurgeFixedD\ s/veh (southbound \WorstSurgeFixedD) and Fixed-T's southbound reaches \WorstSurgeFixedT, while B\&B holds \DelaySurgeBB\ s/veh with the worst approach at \WorstSurgeBB.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_queue.pdf}
+  \caption{Vehicles queued at the intersection, mean per cycle over seeds (log scale). Fixed-P's peak queue grows to hundreds of vehicles; the adaptive controllers coincide.}
+  \label{fig:queue}
+\end{figure}
+
+\paragraph{Adaptive behaviour under a surge (Part 5).} When Edison southbound doubles at 08:00 (\autoref{fig:surge}, \autoref{tab:response}), the detectors register it at the end of the first cycle. HC raises S3 from about \SBpreHC\ to \SBdurHC\ s and takes the time from the arterial (S1 \ApreHC\ to \AdurHC\ s): the adaptive controllers redistribute the cycle rather than extend it. They reach half their response within \ReactHC\ cycles and recover within \RecoverHC\ cycles after 08:45, damped by the change penalty and smoothing, always within bounds; the fixed plans preserve their split.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_surge.pdf}
+  \caption{Surge scenario, mean over seeds: green of S3 (Edison SB) and S1 (Ruiz Cortines) per cycle, and the southbound queue. Shaded: southbound demand doubled; dotted: S3 minimum and S1 maximum green.}
+  \label{fig:surge}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Response to the southbound surge: mean S1/S2/S3 green (s) in the hour before, during (from the third surge cycle) and 20 to 50 minutes after; cycles to half response and to recovery; mean southbound queue during the surge (veh).}
+  \label{tab:response}
+  \input{tables/response}
+\end{table}
+
+\paragraph{Where the adaptive controllers lose.} (i) The Edison approaches pay: at the peak NB and SB see \DelayPeakBBNB\ and \DelayPeakBBSB\ s/veh under B\&B, against \DelayPeakFixedPNB\ and \DelayPeakFixedPSB\ under Fixed-P and \DelayPeakFixedVNB\ and \DelayPeakFixedVSB\ under Fixed-V. The documented plans give southbound 37 s, while the objective moves green to the 2733 veh/h arterial and returns only part through the balance term. (ii) In the surge, southbound fares worse than under the documented plans (\DelaySurgeBBSB\ against \DelaySurgeFixedVSB\ s/veh): their 37 s already absorbs the doubled demand, while the adaptive controllers start from a lean split and react a cycle late. (iii) The exact optimiser of $J$ is not best on every indicator. Greedy, ignoring balance and change, matches or beats B\&B on mean delay with a worse worst approach at the peak and in the surge; HC, stopped in local optima of the change penalty, moves the least green and protects the worst approach best (\WorstPeakHC\ against \WorstPeakBB\ s/veh at the peak) for \DelayPeakHC\ against \DelayPeakBB\ s/veh of mean delay. A lower predicted $J$ does not map one-to-one onto measured indicators, because forecasts are smoothed counts and arrivals are random.
