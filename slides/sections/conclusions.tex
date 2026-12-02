@@ -1,0 +1,38 @@
+\section{Conclusions}
+\begin{frame}{Conclusions}
+  \small
+  \begin{itemize}
+    \item \textbf{Problem}: at 1010 a fixed split cannot follow a 2733 veh/h arterial whose demand moves through the morning; the programmed split collapses at the peak
+    \item \textbf{Decisions}: re-split green every cycle inside the coordinated 150 s cycle, minimising delay, residual queue, worst-approach delay and green moved
+    \item \textbf{Performance}: $-$\ImpPeakBBvsFixedV\% mean delay vs the actuated estimate at the peak, $-$\ImpPeakBBvsFixedP\% vs the programmed plan, always feasible; a tuned fixed plan recovers most of the steady-traffic gain
+    \item \textbf{Works / fails}: wins when demand moves (surge) and for the arterial; loses on the side streets, on the first cycles of a surge, and is no better than a tuned fixed plan in steady traffic
+    \item \textbf{Algorithms}: local search is enough; exact B\&B confirms mean gaps of \GapHC\% (HC) and \GapSA\% (SA) but grows exponentially; SA fixes HC's local optima at \SAoverHC$\times$ the time
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Limitations and recommendations for SEMEX}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Limitations}
+      \begin{itemize}
+        \item Point queues: no spillback, no lane blocking
+        \item Poisson arrivals: no corridor platoons
+        \item One intersection, one AM VISTRO model, Distrito Tec shapes
+        \item Perfect detectors; no buses (Ecov\'ia) or occupancy
+        \item Max green 1.5$\times$ is an assumption; side stages exceed the documented max in \ExceedDocMax\% of cycles
+        \item Peak milder than VISTRO's peak-15-min design case
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Recommendations}
+      \begin{itemize}
+        \item First, re-split the AM plan toward the arterial: cheapest gain (tuned \FixedTPlan)
+        \item Adapt splits where demand moves (events, incidents); keep cycle and offsets
+        \item Run hill climbing (or SA) on the controller: milliseconds, near-exact; keep B\&B offline as an auditor
+        \item Set $w_B$ explicitly: it is the lever between arterial delay and side-street service
+        \item Validate with the Lq/Adp detector data before field trials
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}

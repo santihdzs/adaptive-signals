@@ -1,0 +1,36 @@
+\section{Scenario and data}
+\begin{frame}{Intersection 1010: Ruiz Cortines y Edison, Monterrey}
+  \centering
+  \includegraphics[width=0.78\textwidth]{fig_intersection.png}\\[-0.3em]
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}\small
+      \begin{itemize}
+        \item SINTRAM/VISTRO AM model: v/c 1.002, delay 81.4 s/veh, LOS F
+        \item Eastbound arterial 2733 veh/h, critical at $X=1.14$
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}\small
+      \begin{itemize}
+        \item 150 s coordinated cycle shared with 1008 and 1009
+        \item Only site with volumes, sat.\ flows, timing and HCM results
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{the SEMEX plan CC 1010 gives the 70/40/40 split; VISTRO says the actuated controller really runs about 81/21/37 of green.}
+\end{frame}
+
+\begin{frame}{What the data gives, what we estimate, what we assume}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}\small
+      \textbf{Available} (VISTRO, CC 1010)\\ stages, cycle, splits, amber and all-red, lost times, hourly volumes, PHF, saturation flows\\[0.5em]
+      \textbf{Estimated} (Distrito Tec, 18 counts)\\ min green = walk + ped.\ clearance; time-of-day shapes; off-peak level \OffpeakRatio; surge $2\times$ (p95 = \SurgePninetyfive)\\[0.5em]
+      \textbf{Assumed}\\ max green 1.5$\times$ SEMEX (documented 66/36/37 is the programmed split); Poisson arrivals; point queues; detectors give counts and queues; no occupancy
+      \\[0.5em]
+      \textbf{Check:} our queue model reproduces VISTRO's uniform delay $d_1$ within \DoneMaxDiff\ s/veh on every lane group (inputs, not dynamics)
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \includegraphics[width=\textwidth]{fig_demand.png}\\
+      {\small Normal (off-peak), peak hour (documented volume), and surge on Edison SB, 07:00 to 10:00.}
+    \end{column}
+  \end{columns}
+\end{frame}

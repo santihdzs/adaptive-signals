@@ -1,0 +1,27 @@
+\section{Comparison with the baseline}
+\begin{frame}{Against the fixed-time baselines}
+  \footnotesize
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Where adaptive wins}
+      \begin{itemize}
+        \item vs Fixed-V (actuated estimate): $-$\ImpNormalBBvsFixedV\% normal, $-$\ImpPeakBBvsFixedV\% peak, $-$\ImpSurgeBBvsFixedV\% surge
+        \item vs Fixed-P at the peak: \DelayPeakFixedP\ $\to$ \DelayPeakBB\ s/veh; the 66 s arterial green is below eastbound demand
+        \item vs a fixed plan tuned offline (\FixedTPlan): $-$\ImpNormalBBvsFixedT\%, $-$\ImpPeakBBvsFixedT\%, $-$\ImpSurgeBBvsFixedT\%
+        \item 0 infeasible plans in every run
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Where adaptive loses}
+      \begin{itemize}
+        \item Steady traffic: a fixed plan tuned for delay (\FixedDPlan) matches it, \DelayNormalFixedD\ vs \DelayNormalBB\ s/veh (normal)
+        \item Edison side streets: NB \DelayPeakBBNB, SB \DelayPeakBBSB\ s/veh vs \DelayPeakFixedPNB, \DelayPeakFixedPSB\ under Fixed-P
+        \item The surging approach: SB \DelaySurgeBBSB\ vs \DelaySurgeFixedVSB\ s/veh under Fixed-V; reacts one cycle late from a lean split
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{block}{Re-splitting or adapting?}
+    Most of the steady-traffic gain is a \textbf{static re-split} toward the arterial. Adapting pays when demand moves: under the surge, the delay-tuned fixed plan collapses to \DelaySurgeFixedD\ s/veh (SB \WorstSurgeFixedD) while adaptive control holds \DelaySurgeBB.
+  \end{block}
+\end{frame}

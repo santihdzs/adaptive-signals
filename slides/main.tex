@@ -1,0 +1,46 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+
+% slide figures are the 300 dpi renders of the paper figures; numbers come from the same generated file
+\graphicspath{{figures/}{../paper/figures/}}
+\input{../paper/generated/numbers}
+
+\usepackage{loomtheme}
+
+\title{From Traffic Data to Adaptive Signal Decisions}
+\subtitle{Greedy, local search, branch and bound and a hyper-heuristic at intersection 1010, Monterrey}
+\author{Santiago Hern\'andez Senosiain \quad A01787550\\[0.3em]\small TC2038 Advanced Algorithms Design, Situation Problem 3, with SEMEX}
+\date{December 2026}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \centering
+  \includegraphics[height=1.1cm]{tec_logo.png}\\[1.2em]
+  {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}
+  \vspace{0.3em}{\large\insertsubtitle\par}
+  \vspace{1.2em}{\insertauthor\par}
+  \vspace{0.3em}{\small\insertdate\par}
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+\input{sections/problem}
+\input{sections/methods}
+\input{sections/results}
+\input{sections/comparison}
+\input{sections/conclusions}
+
+\begin{frame}[plain]
+  \centering
+  {\usebeamerfont{title}\usebeamercolor[fg]{title}Thanks\par}
+  \vspace{0.5em}{\large Questions?\par}
+  \vspace{1em}{\small Live demo: \texttt{python demo.py --scenario surge --controller HC}\par}
+\end{frame}
+
+\end{document}

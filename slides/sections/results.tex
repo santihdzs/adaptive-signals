@@ -1,0 +1,84 @@
+\section{Results}
+\begin{frame}{Experimental setup and live demo}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}\small
+      \begin{itemize}
+        \item 3 scenarios $\times$ \NSeeds\ seeds $\times$ 9 controllers (4 fixed, 5 adaptive), 07:00 to 10:00, 72 cycles each
+        \item Same Poisson arrivals and same first cycle for every controller
+        \item Indicators measured by the simulator, not by the controllers' model: delay, worst approach, queues, overflow, throughput, green moved, ms per decision
+        \item Weights and hyper-heuristic rules fixed on 18 separate training scenarios
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}\small
+      \textbf{Live demo} (seconds):\\[0.3em]
+      \texttt{python demo.py --scenario surge}\\
+      \texttt{\phantom{python demo.py }--controller HC}\\[0.5em]
+      Prints, every 3 cycles: southbound arrivals, chosen plan S1/S2/S3, green moved, predicted $J$ and ms per decision. Then plots the greens and the queue against Fixed-V.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Delay per controller and scenario}
+  \centering
+  \includegraphics[width=0.86\textwidth]{fig_kpi.png}\\
+  \small
+  Peak, mean delay (s/veh): Fixed-P \DelayPeakFixedP, Fixed-V \DelayPeakFixedV, Fixed-T \DelayPeakFixedT, Greedy \DelayPeakGreedy, HC \DelayPeakHC, SA \DelayPeakSA, B\&B \DelayPeakBB
+  \note{seed spread is below one second for the adaptive controllers; gaps to the fixed plans are real, gaps among greedy, SA and B\&B are not.}
+\end{frame}
+
+\begin{frame}{Queues over the morning}
+  \centering
+  \includegraphics[width=0.9\textwidth]{fig_queue.png}\\[0.3em]
+  \small Maximum queued vehicles at the peak: Fixed-P \QmaxPeakFixedP, Fixed-V \QmaxPeakFixedV, HC \QmaxPeakHC, B\&B \QmaxPeakBB
+\end{frame}
+
+\begin{frame}{Adaptive behaviour: Edison southbound doubles at 08:00}
+  \begin{columns}[T]
+    \begin{column}{0.64\textwidth}
+      \centering\includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{fig_surge.png}
+    \end{column}
+    \begin{column}{0.35\textwidth}\small
+      \begin{itemize}
+        \item HC \textbf{redistributes}: S3 \SBpreHC$\to$\SBdurHC\ s, S1 \ApreHC$\to$\AdurHC\ s
+        \item Half response in \ReactHC\ cycles, recovery in \RecoverHC
+        \item Fixed plans \textbf{preserve} 37 s
+        \item Bounds hold every cycle
+        \item From 07:00, HC needs \RampHC\ min to climb to its steady arterial green (change penalty), B\&B \RampBB
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Complexity: exact search does not scale}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\textwidth]{fig_runtime.png}
+    \end{column}
+    \begin{column}{0.4\textwidth}\small
+      \begin{itemize}
+        \item Search space $|\mathcal{X}_1|^H$, $|\mathcal{X}_1| = \NPlansOne$ plans per cycle
+        \item B\&B: \BBmsHOne\ ms at $H{=}1$, \BBmsHTwo\ ms at $H{=}2$, $\ge$\BBsHThree\ s at $H{=}3$ (node cap)
+        \item HC \HCmsHThree\ ms at $H{=}3$; greedy flat
+        \item Gap to optimum over \NStates\ states: greedy \GapGreedy\%, HC \GapHC\%, SA \GapSA\%
+        \item The change penalty creates local optima: HC exact in \OptHC\%, SA in \OptSA\%
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Selection hyper-heuristic}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \includegraphics[width=\textwidth]{fig_hh.png}
+    \end{column}
+    \begin{column}{0.43\textwidth}\small
+      \begin{itemize}
+        \item Features: saturation $x$, demand change $r$, queue imbalance $u$
+        \item Cost = gap (\%) + $\kappa\cdot$evaluations (deterministic); depth-2 tree on \NTrainStates\ training states
+        \item Learned rule: \textbf{\HHRule}; features barely predict the winner ($|\rho|\le$\RhoMaxFeature)
+        \item Unseen states: HH gap \HHGap\%; oracle \OracleGap\%; agrees \HHAgree\%
+        \item Honest result: equals the best single algorithm at every price
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
