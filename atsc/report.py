@@ -1,6 +1,7 @@
 """turns results/ into paper/figures, slides/figures, paper/tables and paper/generated/numbers.tex.
 nothing in the paper or slides is typed by hand: `python -m atsc.report`."""
 import json
+import re
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -233,7 +234,7 @@ def fig_hh(aud):
                              gridspec_kw={"height_ratios": [1, 1, 1, 1.3]})
     for ax, f in zip(axes[:3], hyper.FEATURES):
         ax.plot(tm, d[f], color=INK, lw=1.0)
-        ax.set_ylabel({"dos": "$x$", "change": "$r$", "imbalance": "$u$"}[f], fontsize=9, rotation=0, labelpad=10, va="center")
+        ax.set_ylabel({"dos": "$X_c$", "change": "$\\nu$", "imbalance": "$u$"}[f], fontsize=9, rotation=0, labelpad=10, va="center")
         ax.axvspan(data.SURGE_START_MIN, data.SURGE_START_MIN + data.SURGE_LEN_MIN, color=GRID, alpha=0.25, lw=0)
         ax.set_ylim(bottom=0)
     ax = axes[3]
@@ -251,13 +252,18 @@ def fig_hh(aud):
     ax.set_ylabel("algorithm", fontsize=7)
     time_axis(ax)
     h = [Line2D([], [], marker="*", ls="", color=CTRL["HH"]["color"], markeredgecolor=INK, label="hyper-heuristic choice"),
-         Line2D([], [], marker="o", ls="", color=GRID, markeredgecolor=INK, label="oracle (best in hindsight)")]
+         Line2D([], [], marker="o", ls="", color="#d9d9d9", markeredgecolor=INK, label="oracle (best in hindsight)")]
     legend_below(fig, h, [x.get_label() for x in h], 2)
     fig.tight_layout()
     save(fig, "fig_hh")
 
 
 # tables
+
+def sig2(x):
+    """two significant digits for prose, e.g. 0.139 -> 0.14, 13.48 -> 13"""
+    return np.format_float_positional(float(f"{x:.2g}"), trim="-")
+
 
 def tex_escape(s):
     return str(s).replace("&", r"\&").replace("%", r"\%").replace("_", r"\_").replace("#", r"\#")
@@ -280,7 +286,7 @@ def table_provenance(stats):
             val = f"{stats['offpeak_ratio']:.3f} of peak"
         rows.append([var, tex_escape(val).replace("$", "$"), cls[c], tex_escape(src)])
     write_table("provenance", ["Variable", "Value", "Class", "Source or justification"], rows,
-                r"p{2.7cm}p{4.2cm}p{1.4cm}p{6.3cm}", size="scriptsize")
+                r">{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{3.9cm}p{1.5cm}>{\raggedright\arraybackslash}p{6.1cm}", size="scriptsize")
 
 
 def table_intersection(val):
@@ -323,14 +329,14 @@ def table_kpi(runs):
             g = runs[(runs.scenario == s_) & (runs.controller == c)]
             row += [fmt.format(g[col].mean()) for col, fmt in cols]
         t = runs[runs.controller == c]
-        row.append("-" if c.startswith("Fixed") else f"{t.time_ms.mean():.2f}")
+        row.append("--" if c.startswith("Fixed") else f"{t.time_ms.mean():.2f}")
         rows.append(row)
     sub = ["$d$", "$d_w$", "$\\bar Q$", "$Q_{\\max}$", "Ovf.", "$\\Delta g$"]
-    head = ["", r"\multicolumn{6}{c}{Normal}", r"\multicolumn{6}{c}{Peak hour}", r"\multicolumn{6}{c}{Surge}", "ms/"]
+    head = ["", r"\multicolumn{6}{c}{Normal}", r"\multicolumn{6}{c}{Peak hour}", r"\multicolumn{6}{c}{Surge}", ""]
     TABLES.mkdir(parents=True, exist_ok=True)
-    lines = [r"\begin{scriptsize}", r"\setlength{\tabcolsep}{2.2pt}", r"\begin{tabular}{l" + "rrrrrr" * 3 + "r}", r"\toprule",
+    lines = [r"\begin{scriptsize}", r"\setlength{\tabcolsep}{2.1pt}", r"\begin{tabular}{l" + "rrrrrr" * 3 + "r}", r"\toprule",
              " & ".join(head) + r" \\", r"\cmidrule(lr){2-7}\cmidrule(lr){8-13}\cmidrule(lr){14-19}",
-             " & ".join(["Controller"] + sub * 3 + ["dec."]) + r" \\", r"\midrule"]
+             " & ".join(["Controller"] + sub * 3 + ["ms"]) + r" \\", r"\midrule"]
     lines += [" & ".join(r) + r" \\" for r in rows]
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{scriptsize}"]
     (TABLES / "kpi.tex").write_text("\n".join(lines) + "\n")
@@ -389,8 +395,8 @@ def table_response(resp):
         else:
             verdict = "preserve"
         f = lambda p: f"{p.g1:.0f}/{p.g2:.0f}/{p.g3:.0f}"
-        rows.append([LABEL[c], f(r["pre"]), f(r["dur"]), f(r["post"]),
-                     "-" if r["react"] is None else r["react"], "-" if r["recover"] is None else r["recover"],
+        rows.append([c if c.startswith("Fixed") else LABEL[c], f(r["pre"]), f(r["dur"]), f(r["post"]),
+                     "--" if r["react"] is None else r["react"], "--" if r["recover"] is None else r["recover"],
                      f"{r['sbq_dur']:.1f}", verdict])
     write_table("response", ["Controller", "Before", "During", "After", "React", "Recover", "SB $Q$", "Behaviour"],
                 rows, "lccccccl", size="scriptsize")
@@ -411,7 +417,7 @@ def table_complexity(cx, sc):
         "Greedy": (r"$O(\tfrac{G}{\Delta}\log n + Hm)$", r"$O(n)$"),
         "HC": (r"$O(I\,H^2 n^2 m)$", r"$O(Hn)$"),
         "SA": (r"$O(B\,Hm)$, $B = 250\,H(n-1)$", r"$O(Hn)$"),
-        "BB": (r"$O(|\mathcal{X}_1|^H H m)$ worst case", r"$O(H\,\tfrac{G}{\Delta})$"),
+        "BB": (r"$O(|\mathcal{X}_1|^H H m)$ worst case", r"$O(Hn\,\tfrac{G}{\Delta})$"),
     }
     rows = [[LABEL[a], theory[a][0], theory[a][1], f"{cx[a]['slope']:.2f}", f"{cx[a]['t_min']:.2f}",
              f"{cx[a]['t_max']:.1f}"] for a in cx]
@@ -430,8 +436,8 @@ def table_boundary(b):
         rng = lambda col: [json.loads(v) if isinstance(v, str) else v for v in g[col]]
         lo = np.min(rng("g_min"), axis=0)
         hi = np.max(rng("g_max"), axis=0)
-        rows.append([case] + cells + ["/".join(str(int(v)) for v in lo) + " .. " + "/".join(str(int(v)) for v in hi),
-                     int(g.violations.astype(float).sum()), f"{g.delay.min():.1f}-{g.delay.max():.1f}"])
+        rows.append([re.sub(r"(\d)x", r"\1$\\times$", case)] + cells + ["/".join(str(int(v)) for v in lo) + " to " + "/".join(str(int(v)) for v in hi),
+                     int(g.violations.astype(float).sum()), f"{g.delay.min():.1f}--{g.delay.max():.1f}"])
     write_table("boundary", ["Case", "Greedy", "HC", "SA", "B\\&B", "Range (all)", "Viol.", "Delay"], rows,
                 "lccccccc", size="scriptsize")
 
@@ -464,7 +470,7 @@ def kappa_sweep(tr, aud):
 def compact_rule(tree, top=True):
     if "leaf" in tree:
         return f"always {tree['leaf']}" if top else tree["leaf"]
-    f = {"dos": "x", "change": "r", "imbalance": "u"}[tree["feature"]]
+    f = {"dos": "$X_c$", "change": "$\\nu$", "imbalance": "$u$"}[tree["feature"]]
     return f"{f}$\\le${tree['threshold']:.2f}: {compact_rule(tree['le'], False)}, else {compact_rule(tree['gt'], False)}"
 
 
@@ -533,8 +539,8 @@ def write_numbers(stats, runs, val, sweep, weights, opt, n_states, cx, resp, ks,
     N["NStates"] = str(n_states)
     N["NTrainStates"] = str(len(tr))
     for a, o in opt.items():
-        N[macro_name("Gap", a)] = f"{o['gap_mean']:.3f}"
-        N[macro_name("GapMax", a)] = f"{o['gap_max']:.2f}"
+        N[macro_name("Gap", a)] = sig2(o["gap_mean"])
+        N[macro_name("GapMax", a)] = sig2(o["gap_max"])
         N[macro_name("Opt", a)] = f"{o['opt']:.0f}"
         N[macro_name("Ms", a)] = f"{o['time']:.2f}"
         N[macro_name("Effort", a)] = f"{o['effort']:.0f}"
@@ -585,9 +591,9 @@ def write_numbers(stats, runs, val, sweep, weights, opt, n_states, cx, resp, ks,
     N["PeakSOneHCpct"] = f"{100 * (pk.g1 == X.gmax[0]).mean():.0f}"
     k = ks[ks.kappa == hyper.KAPPA].iloc[0]
     N["HHRule"] = k.rule
-    N["HHGap"] = f"{k.HH_gap:.3f}"
+    N["HHGap"] = sig2(k.HH_gap)
     N["HHms"] = f"{k.HH_time:.2f}"
-    N["OracleGap"] = f"{k.oracle_gap:.3f}"
+    N["OracleGap"] = sig2(k.oracle_gap)
     N["Oraclems"] = f"{k.oracle_time:.2f}"
     N["HHAgree"] = f"{k.agree:.0f}"
     N["Kappa"] = f"{hyper.KAPPA:g}"

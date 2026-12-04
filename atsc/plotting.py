@@ -15,16 +15,17 @@ INK = "#323034"
 GRID = "#b1afb5"
 # loom prop_cycle colours, fixed per controller in every figure
 CTRL = {
-    "Fixed-P": {"color": INK, "marker": "s", "ls": "-"},
-    "Fixed-V": {"color": GRID, "marker": "x", "ls": "--"},
+    "Fixed-P": {"color": "#bebada", "marker": "s", "ls": "-"},
+    "Fixed-V": {"color": "#d9d9d9", "marker": "x", "ls": "--"},
     "Fixed-T": {"color": "#8dd3c7", "marker": "P", "ls": (0, (5, 1))},
+    "Fixed-D": {"color": "#ffed6f", "marker": "p", "ls": (0, (1, 1))},
     "Greedy": {"color": "#fdb462", "marker": "o", "ls": "-"},
     "HC": {"color": "#80b1d3", "marker": "^", "ls": "-"},
     "SA": {"color": "#fb8072", "marker": "v", "ls": ":"},
     "BB": {"color": "#b3de69", "marker": "D", "ls": "-."},
     "HH": {"color": "#bc80bd", "marker": "*", "ls": "-"},
 }
-LABEL = {"Fixed-P": "Fixed (SEMEX programmed)", "Fixed-V": "Fixed (VISTRO effective)", "Fixed-T": "Fixed (tuned on training)", "Fixed-D": "Fixed (tuned for delay only)", "Greedy": "Greedy",
+LABEL = {"Fixed-P": "Fixed (SEMEX programmed)", "Fixed-V": "Fixed (VISTRO effective)", "Fixed-T": "Fixed (tuned on training)", "Fixed-D": "Fixed (tuned for delay only)", "Greedy": "Greedy (proportional)",
          "HC": "Hill climbing", "SA": "Simulated annealing", "BB": "Branch and bound", "HH": "Hyper-heuristic"}
 # approaches and stages use the remaining loom colours
 APP = {"EB": "#8dd3c7", "WB": "#bebada", "NB": "#fdb462", "SB": "#fccde5"}
@@ -50,7 +51,7 @@ def setup():
 
 
 # coinciding controllers are drawn as nested layers: wide ones underneath, thin ones on top
-LAYER = {"HH": (3.0, 1), "BB": (2.3, 2), "HC": (1.6, 3), "SA": (1.3, 4), "Fixed-V": (1.4, 5), "Fixed-P": (1.4, 5), "Fixed-T": (1.4, 5),
+LAYER = {"HH": (3.0, 1), "BB": (2.3, 2), "HC": (1.6, 3), "SA": (1.3, 4), "Fixed-V": (1.4, 5), "Fixed-P": (1.4, 5), "Fixed-T": (1.4, 5), "Fixed-D": (1.4, 5),
          "Greedy": (1.3, 6)}
 
 

@@ -70,17 +70,17 @@ PROVENANCE = [
     ("Lost time $l_1+l_2$", "4, 4, 3 s", "direct", VISTRO),
     ("Hourly volumes per movement", "EB 2733, WB 700, NB 485, SB 359 veh/h", "direct", f"{VISTRO}, AM peak model"),
     ("Saturation flows", "5228, 5134, 5299, 1774, 1724 veh/h", "direct", f"{VISTRO}, HCM 2010 adjusted"),
-    ("Peak-hour factors", "0.75-0.92", "direct", VISTRO),
+    ("Peak-hour factors", "0.75--0.92", "direct", VISTRO),
     ("Minimum green", "16, 15, 16 s", "estimated", "max(VISTRO min green, walk + pedestrian clearance)"),
     ("Documented max green", "66, 36, 37 s", "direct", f"{VISTRO}: equals split minus clearance; actuated EB already runs 81 s"),
-    ("Adaptive max green", "99, 54, 55 s", "assumption", "1.5 x SEMEX programmed green: envelope for split adaptation"),
-    ("Time-of-day shape", "15-min profile, 07:00-10:00", "estimated", f"{DTEC}: mean of the 6 AM (peak) or midday (normal) counts"),
+    ("Adaptive max green", "99, 54, 55 s", "assumption", "1.5 $\\times$ the SEMEX programmed green, the envelope for split adaptation"),
+    ("Time-of-day shape", "15-min profile, 07:00--10:00", "estimated", f"{DTEC}: mean of the 6 AM (peak) or midday (normal) counts"),
     ("Off-peak demand level", "", "estimated", f"{DTEC}: mean ratio lowest hour / peak hour, 18 counts"),
-    ("Surge factor and duration", "2.0x on Edison SB for 45 min", "estimated", f"factor from {DTEC}: 95th pct of approach peak-15-min / mean; duration assumed"),
+    ("Surge factor and duration", "2.0 $\\times$ on Edison SB for 45 min", "estimated", f"factor from {DTEC}: 95th pct of approach peak-15-min / mean; duration assumed"),
     ("Arrival process", "Poisson, 1 s steps", "assumption", "standard for isolated arrivals; no platoon data available"),
     ("Queue / delay measurement", "point queue, delay = queue integral", "assumption", "store-and-forward model; no occupancy or delay measurements supplied"),
     ("Detector information", "per-cycle counts and queues", "assumption", f"{CC1010} shows Adp and Lq detectors on every approach"),
-    ("Occupancy, pedestrians, buses", "not modelled", "assumption", "not in the data; occupancy cannot be inferred from counts"),
+    ("Occupancy, pedestrians, buses", "not modelled", "assumption", "not in the data; counts alone do not give occupancy"),
 ]
 
 
