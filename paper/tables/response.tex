@@ -3,10 +3,10 @@
 \toprule
 Controller & Before & During & After & React & Recover & SB $Q$ & Behaviour \\
 \midrule
-Fixed (SEMEX programmed) & 66/36/37 & 66/36/37 & 66/36/37 & - & - & 7.8 & preserve \\
-Fixed (VISTRO effective) & 81/21/37 & 81/21/37 & 81/21/37 & - & - & 7.8 & preserve \\
-Fixed (tuned on training) & 91/21/27 & 91/21/27 & 91/21/27 & - & - & 22.1 & preserve \\
-Greedy & 98/19/22 & 87/16/36 & 98/18/23 & 2 & 3 & 8.3 & increase S3, take from S1 \\
+Fixed-P & 66/36/37 & 66/36/37 & 66/36/37 & -- & -- & 7.8 & preserve \\
+Fixed-V & 81/21/37 & 81/21/37 & 81/21/37 & -- & -- & 7.8 & preserve \\
+Fixed-T & 91/21/27 & 91/21/27 & 91/21/27 & -- & -- & 22.1 & preserve \\
+Greedy (proportional) & 98/19/22 & 87/16/36 & 98/18/23 & 2 & 3 & 8.3 & increase S3, take from S1 \\
 Hill climbing & 96/18/24 & 84/18/38 & 96/18/25 & 2 & 4 & 7.8 & increase S3, take from S1 \\
 Simulated annealing & 98/18/24 & 88/18/33 & 98/17/24 & 2 & 4 & 8.6 & increase S3, take from S1 \\
 Branch and bound & 98/18/24 & 88/18/33 & 98/17/24 & 2 & 3 & 8.6 & increase S3, take from S1 \\

@@ -7,7 +7,7 @@ md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
 cells = [
     md("# Adaptive traffic signal decisions, intersection 1010 (Ruiz Cortines y Edison)\n"
        "TC2038 situation problem 3, with SEMEX. Run all cells top to bottom: the notebook regenerates every result, "
-       "table and figure used in the paper (`paper/`) and the slides (`slides/`).\n\n"
+       "table and figure used in the submission report (`paper/`), the full report (`paper-full/`) and the slides (`slides/`).\n\n"
        "Requirements: `pip install -r requirements.txt` and a LaTeX install for figure text "
        "(the style falls back to plain text if LaTeX is missing). The full run takes several minutes "
        "because branch and bound is evaluated in closed loop."),
@@ -18,7 +18,7 @@ cells = [
          "sys.path.insert(0, str(root))\n"
          "import pandas as pd\n"
          "from IPython.display import Image, display, Markdown\n"
-         "from atsc import data, experiments, report\n"
+         "from atsc import data, experiments, extended, extended_report, report\n"
          "pd.set_option('display.width', 160)"),
     md("## 1. Data: what is available, estimated or assumed\n"
        "Intersection 1010 comes from the SINTRAM/VISTRO report of the Lincoln C150 corridor (tramo 3) and the SEMEX plan CC 1010. "
@@ -43,7 +43,16 @@ cells = [
     code("pd.read_csv('results/validation.csv').round(2)"),
     code("pd.read_csv('results/hh_kappa.csv').round(3)"),
     code("pd.read_csv('results/boundary.csv')"),
-    md("## 5. Tests and live demo"),
+    md("## 5. Extended experiments (full report)\n"
+       "A design-hour stress test (VISTRO's analysis volumes held for one hour) and a one-at-a-time sensitivity study "
+       "of hill climbing: forecast, horizon, maximum-green envelope, detector noise and the balance weight."),
+    code("extended.main()\n"
+         "extended_report.main()\n"
+         "display(Image(filename='slides/figures/fig_tradeoff.png', width=800))"),
+    code("pd.read_csv('results/extended/design_runs.csv').groupby('variant')[['delay', 'worst_app', 'queue_max', 'moved']].mean().round(1)"),
+    code("sens = pd.read_csv('results/extended/sensitivity.csv')\n"
+         "sens.pivot_table(index='variant', columns='scenario', values=['delay', 'worst_app']).round(1)"),
+    md("## 6. Tests and live demo"),
     code("print(subprocess.run([sys.executable, '-m', 'pytest', '-q', '--color=no', 'tests'], capture_output=True, text=True).stdout[-400:])"),
     code("print(subprocess.run([sys.executable, 'demo.py', '--scenario', 'surge', '--controller', 'HC'], capture_output=True, text=True).stdout)\n"
          "display(Image(filename='results/demo.png', width=800))"),
