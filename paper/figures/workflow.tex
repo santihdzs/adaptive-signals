@@ -1,0 +1,27 @@
+\begin{tikzpicture}[font=\footnotesize, >={Stealth[length=1.8mm]},
+  box/.style={draw=loomink, rounded corners=2pt, fill=#1, align=center, minimum height=10mm, text width=3.05cm, inner sep=2pt, execute at begin node={\hyphenpenalty=10000 }},
+  box/.default=white,
+  arr/.style={->, draw=loomink, semithick},
+  off/.style={->, draw=loomink, semithick, dashed}]
+  \node[box=loomgray] (data) at (0, 1.8) {SEMEX documents:\\VISTRO, CC 1010, Distrito Tec};
+  \node[box=loomgray] (model) at (0, 0) {Intersection model, scenarios, provenance};
+  \node[box=loomteal] (sim) at (3.75, 0) {Simulator: Poisson arrivals, 1 s queues};
+  \node[box=loomyellow] (det) at (7.5, 0) {Detectors: counts and queues per cycle};
+  \node[box=loomyellow] (fc) at (11.25, 0) {Forecast: smoothed rates $\hat\lambda$};
+  \node[box=loomorange] (alg) at (11.25, -1.8) {Algorithm minimises $J$ over $H$ cycles: Greedy, HC, SA, B\&B or HH};
+  \node[box=loompink] (chk) at (7.5, -1.8) {Feasibility checker \texttt{violations()}};
+  \node[box=loomgreen] (app) at (3.75, -1.8) {Apply the first cycle of the plan};
+  \node[box=loomlav, text width=6.8cm] (offl) at (9.375, 1.8) {Offline, training scenarios only: weights $w_B,w_C$; fixed plans Fixed-T/D; hyper-heuristic rules};
+  \node[box=white] (kpi) at (0, -1.8) {Indicators: delay, queues, gaps, runtime};
+  \draw[arr] (data) -- (model);
+  \draw[arr] (model) -- (sim);
+  \draw[arr] (sim) -- (det);
+  \draw[arr] (det) -- (fc);
+  \draw[arr] (fc) -- (alg);
+  \draw[arr] (alg) -- (chk);
+  \draw[arr] (chk) -- (app);
+  \draw[arr] (app) -- node[right, font=\scriptsize] {next cycle} (sim);
+  \draw[arr] (sim.south west) -- (kpi.north east);
+  \draw[off] (offl.east) -| ++(0.4,0) |- (alg.east);
+  \draw[off] (data) -- (offl);
+\end{tikzpicture}

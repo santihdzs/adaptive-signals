@@ -46,6 +46,14 @@
 \usepackage{tikz}
 \newcommand{\ImageWidth}{14cm} 
 \usetikzlibrary{decorations.pathreplacing,positioning, arrows.meta} 
+\definecolor{loomink}{HTML}{323034}
+\definecolor{loomgray}{HTML}{d9d9d9}
+\definecolor{loomteal}{HTML}{8dd3c7}
+\definecolor{loomyellow}{HTML}{ffed6f}
+\definecolor{loomorange}{HTML}{fdb462}
+\definecolor{loompink}{HTML}{fccde5}
+\definecolor{loomgreen}{HTML}{ccebc5}
+\definecolor{loomlav}{HTML}{bebada}
 
 % Fancy headers and footnotes
 \usepackage{fancyhdr}
@@ -55,6 +63,8 @@
 % Hyperlinks and auto-references
 \usepackage[hidelinks]{hyperref}  
 \def\sectionautorefname{Section}
+\def\subsectionautorefname{Section}
+\def\algorithmautorefname{Algorithm}
 \def\appendixname{Appendix}
 \newcommand{\propositionautorefname}{Proposition}
 \newcommand{\definitionautorefname}{Definition}
@@ -62,7 +72,8 @@
 
 \setlength{\footnotesep}{0.5cm}
 \input{generated/numbers}
-% twelve-page limit: let floats share pages with text
+\input{generated/extended}
+% let floats share pages with text
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.07}
@@ -70,12 +81,13 @@
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
 \setlength{\floatsep}{6pt plus 2pt minus 2pt}
 \captionsetup{font=small,skip=4pt}
-\setlength{\bibsep}{1pt}
+\setlength{\bibsep}{0pt}
 \renewcommand{\bibfont}{\footnotesize}
-% tighter run-in paragraphs and section heads for the twelve-page limit
+% compact run-in paragraphs and section heads
 \makeatletter
 \renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.2ex \@plus .5ex \@minus .2ex}{-1em}{\normalfont\normalsize\bfseries}}
 \renewcommand\section{\@startsection{section}{1}{\z@}{2.2ex \@plus .6ex \@minus .2ex}{1.2ex \@plus .2ex}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{1.8ex \@plus .5ex \@minus .2ex}{0.8ex \@plus .2ex}{\normalfont\normalsize\bfseries}}
 \makeatother
 \defcitealias{semexcc1010}{SEMEX plan CC 1010}
 \defcitealias{semexdistritotec}{SEMEX Distrito Tec study}
@@ -83,21 +95,16 @@
 
 \begin{document} 
 % Front page 
-\input{preamble/contents}
 \input{preamble/front-page}
+\input{preamble/contents}
+\input{preamble/abstract}
 
 % Sections
 \input{sections/Introduction}
-\input{sections/Data}
-\input{sections/Objective}
-\input{sections/Algorithms}
-\input{sections/HyperHeuristic}
-\input{sections/Complexity}
+\input{sections/Methodology}
 \input{sections/Results}
-\input{sections/Discussion}
 \input{sections/Conclusion}
 
-\addcontentsline{toc}{section}{References}
 \bibliographystyle{apalike}
 \bibliography{references}
 

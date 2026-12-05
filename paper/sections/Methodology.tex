@@ -1,0 +1,146 @@
+\section{Methodology}\label{sec:method}
+
+\subsection{Workflow}\label{sec:workflow}
+\autoref{fig:workflow} shows the closed loop. At the end of every cycle the detectors report counts and queues, and a forecast smooths the counts. One algorithm then chooses the greens of the next $H=\Horizon$ cycles, the shared feasibility checker verifies the plan, and only the first cycle is applied, a receding horizon as in OPAC \citep{gartner1983}. Everything the controller is tuned with, from the weights of the objective to the rules of the hyper-heuristic, comes from separate training scenarios.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/workflow}
+  \caption{Workflow. Solid arrows show the control loop, run every 150 s; dashed arrows show parameters fixed offline on the training scenarios.}
+  \label{fig:workflow}
+\end{figure}
+
+\subsection{Data, selected intersection and provenance}\label{sec:data}
+Three sources describe the corridor. The SEMEX signal plans for Monterrey and San Pedro give phases and splits but no volumes. The SINTRAM/VISTRO reports of the Lincoln C150 corridor are HCM 2010 analyses with volumes, peak-hour factors (PHF), saturation flows, lost times, clearance and pedestrian intervals, green limits, delay and level of service \citep{semexvistro2026}. The Distrito Tec study gives 15-minute turning counts at six intersections in three periods of the day, without signal timing \citepalias{semexdistritotec}. None of the sources measures occupancy, delay or queue length \citep{floressaldivar2026}.
+
+Intersection 1010 is the only one in the material with volumes, saturation flows, a documented plan and HCM results for more than one side-street stage, and it is the most congested of its corridor section. Its three stages share a 150 s coordinated cycle (\autoref{fig:intersection}). Stage S1 serves Ruiz Cortines in both directions, eastbound (EB) and westbound (WB), which are VISTRO phases 1 and 2; S2 serves Edison northbound (NB) and S3 Edison southbound (SB), as the split phases 3 and 4. We model five lane groups with the VISTRO saturation flows summed per approach, keeping the southbound left lane apart because its flow ratio differs from that of the shared through-right lane (\autoref{tab:lanegroups}). The documented lost time of each stage (4, 4 and 3 s) equals its amber plus all-red, so effective green equals displayed green. The plan of the intersection, CC 1010, also shows detectors labelled Adp and Lq on every approach, the latter measuring queues; the controller relies on both.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_intersection.pdf}
+  \caption{Intersection 1010 with its hourly AM peak volumes from VISTRO, and its 150 s cycle under the documented SEMEX split, the average greens VISTRO estimates for the actuated controller, and the mean plan of hill climbing at the peak.}
+  \label{fig:intersection}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Stage timing (s) and lane groups. The degree of saturation $X$ uses VISTRO's analysis volumes ($V/\mathrm{PHF}$) and effective greens; $d_1$ is the uniform delay (s/veh) of our fluid model and of VISTRO.}
+  \label{tab:lanegroups}
+  \input{tables/stages}\hspace{3mm}\input{tables/lanegroups}
+\end{table}
+
+\autoref{tab:provenance} classifies every input as available (read from a document), estimated (computed from documented data) or assumed. Five of the eighteen inputs are assumptions. \autoref{sec:robust} varies the two that a deployed controller could get wrong, the maximum-green envelope and the detector information, and \autoref{sec:limits} discusses the others.
+
+\begin{table}[t]
+  \centering
+  \caption{Provenance of every model variable. VISTRO: SINTRAM/VISTRO report \citep{semexvistro2026}; CC 1010: SEMEX plan \citepalias{semexcc1010}; Distrito Tec: volume study \citepalias{semexdistritotec}.}
+  \label{tab:provenance}
+  \input{tables/provenance}
+\end{table}
+
+\subsection{Problem formulation and assumptions}\label{sec:formulation}
+At the start of cycle $k$ the controller chooses the greens $\mathbf{g}_k=(g_{k,1},g_{k,2},g_{k,3})$ of the next $H$ cycles and applies only the first. A plan is feasible when every cycle satisfies
+\begin{equation}
+  \textstyle\sum_{s}\left(g_{k,s}+Y_s+R_s\right)=C=150,\qquad g^{\min}_s\le g_{k,s}\le g^{\max}_s,\qquad g_{k,s}\in\mathbb{Z}.
+  \label{eq:feasible}
+\end{equation}
+The stage order, the ambers $Y_s$ and the all-reds $R_s$ are fixed at their documented values, so only compatible movements share green, and $G=C-\sum_s(Y_s+R_s)=139$ s of green are distributed.
+
+The cycle stays at 150 s because 1010 is coordinated with intersections 1008 and 1009, at an offset of 131 s in the corridor's synchronisation plan. Changing one controller's cycle would break the green wave, while changing its splits keeps the offsets \citep{reig2025}. The minimum greens (16, 15 and 16 s) cover the walk and clearance intervals of every crosswalk. VISTRO's maximum greens (66, 36 and 37 s) equal the programmed splits minus clearance and sum to exactly 139 s, so with them the programmed plan would be the only feasible one. They describe the plan rather than a physical limit, since the actuated controller already runs the arterial near 81 s, so we allow 1.5 times the programmed green (99, 54 and 55 s), an assumption that keeps every plan within an auditable envelope. Adaptive plans exceed the documented side-street maxima in \ExceedDocMax\% of cycles (\ExceedDocMaxSurge\% in the surge) and never give a side street more than \MaxSideGreen\ s.
+
+One function, \texttt{violations()}, checks \eqref{eq:feasible}. Every algorithm's output passes through it, the simulator asserts it before applying a plan, and unit tests cover each rule.
+
+Each lane group $i$ is a point queue (store-and-forward, \citealp{aboudolas2009}),
+\begin{equation}
+  \dot q_i(t)=\lambda_i(t)-s_i\,\mathbbm{1}[t\in W_i]\,\mathbbm{1}[q_i(t)>0],
+  \label{eq:queue}
+\end{equation}
+with arrival rate $\lambda_i$, saturation flow $s_i$ and $W_i$ the green window of its stage. For an arrival rate that is constant within a cycle, \eqref{eq:queue} is piecewise linear and is integrated in closed form. The controller feeds it the current queues from the queue detectors and arrival rates from the last cycle's counts $c$, exponentially smoothed as $\hat\lambda\leftarrow\alpha\,c/C+(1-\alpha)\,\hat\lambda$ with $\alpha=0.5$. The evaluation simulator integrates the same model at 1 s resolution with stochastic arrivals.
+
+The model assumes Poisson arrivals per lane group and second, vertical queues without spillback or lane blocking, and detectors that report exact counts and queues once per cycle. \autoref{sec:robust} relaxes the last assumption, and \autoref{sec:limits} discusses the effect of the others.
+
+\subsection{Objective function}\label{sec:objective}
+The controller minimises one explicit, measurable function over the horizon. With $N=\sum_i\big(q_i(0)+\hat\lambda_i HC\big)$ the vehicles involved in the horizon and $N_A$ those of approach $A$,
+\begin{equation}
+\begin{aligned}
+  \min_{\mathbf{g}_1,\dots,\mathbf{g}_H\ \text{feasible}}\ J(\mathbf{g})={}&\underbrace{\frac{1}{N}\sum_i\int_0^{HC}\!q_i\,dt}_{\text{mean delay}}
+  +\underbrace{\frac{1}{N}\sum_i q_i(HC)\,r_i^{\min}}_{\text{residual queue}}\\
+  &+w_B\,\underbrace{\max_{A}\frac{1}{N_A}\sum_{i\in A}\int_0^{HC}\!q_i\,dt}_{\text{worst approach}}
+  +w_C\,\underbrace{\tfrac12\textstyle\sum_{k,s}|g_{k,s}-g_{k-1,s}|}_{\text{green moved [s]}}.
+\end{aligned}
+\label{eq:J}
+\end{equation}
+The first three terms are in seconds per vehicle and the last in seconds of green. Mean delay, the queue integral per vehicle, is what drivers experience and what the HCM level of service rests on \citep{hcm2010}. The residual queue charges each vehicle still waiting at the end of the horizon the shortest red of its stage, $r_i^{\min}=C-g^{\max}_s-Y_s-R_s$, the least it will still wait. Without it, a finite horizon would push queues past its end, and because it is measured in the same units as mean delay it needs no weight. The worst-approach term protects the side streets. Mean delay is dominated by the 2733 veh/h eastbound arterial, and minimising it alone would starve the Edison approaches, which also carry the pedestrians crossing Ruiz Cortines. Green moved penalises changes that do not pay for themselves. Such changes disturb progression and driver expectation, and they can chase counting noise: a 136 veh/h lane receives about 6 vehicles per cycle, so a Poisson count errs by about $1/\sqrt{6}\approx40\%$.
+
+The weights express policy, so they were fixed by an explicit rule on the training scenarios, with hill climbing as the controller, over $w_B\in\{0,0.25,0.5,0.75,1\}$ and $w_C\in\{0,0.02,0.1,0.5\}$. The rule takes the largest $w_B$ whose mean delay stays within 5\% of that without a balance term, then the largest $w_C$ that costs at most 1\% more delay, which gives $w_B=\WBalance$ and $w_C=\WChange$ s/veh per second moved. On the training data the balance term cuts the worst-approach delay from \TrainWorstNoBal\ to \TrainWorstSel\ s/veh, at a mean delay of \TrainDelaySel\ instead of \TrainDelayNoBal\ s/veh. A change weight of 0.5 freezes the plan in force, and mean delay then exceeds 100 s/veh without a balance term. \autoref{fig:tradeoff} extends the sweep of $w_B$ to the evaluation scenarios.
+
+\subsection{Algorithms}\label{sec:algorithms}
+All four algorithms search the same space: integer-second plans that satisfy \eqref{eq:feasible} in each of the $H$ cycles, $|\mathcal{X}_1|=\NPlansOne$ per cycle and $|\mathcal{X}|=|\mathcal{X}_1|^H\approx2.4\times10^6$ in total. Each receives the same state (the queues, the smoothed rates and the plan in force) and returns $H$ feasible plans. Together they span the main design paradigms of the course, a one-pass rule, two local searches and an exact search, and each isolates one effect: following demand, improving the objective locally, escaping local optima and certifying the optimum.
+
+The greedy algorithm starts every stage at its minimum green and hands out the remaining green one second at a time to the stage with the highest degree of saturation $y_sC/g_s$. Here $y_s=\max_{i\in s}(\hat\lambda_i+q_i(0)/HC)/s_i$ is the critical flow ratio of the stage, including the queue to clear, and a stage that reaches its maximum leaves the priority queue. Greedy costs $O(\frac{G}{\Delta}\log n)$ and ends with equal degrees of saturation, which is Webster's allocation of green in proportion to the critical flow ratio \citep{webster1958}, the classic proportional rule; each step takes the locally best choice and never revisits it \citep{cormen2009}. It is the rule a traffic engineer would apply, it runs in microseconds and it can be explained in one sentence, so it is the baseline every optimiser must beat. It ignores the balance and change terms of $J$.
+
+Hill climbing (HC) starts from the plan in force, held for $H$ cycles. A move transfers $\delta$ seconds between two stages in one cycle, which gives $H\,n(n-1)$ neighbours; moves that would leave the bounds are skipped. Steepest descent runs with $\delta=5$ s until no move improves $J$, then with $\delta=1$ s \citep{russell2020}. Its moves are the small adjustments an engineer would make, it never leaves the feasible set, and because demand changes little between cycles, starting from the plan in force means few iterations.
+
+Simulated annealing (SA) uses the same start and moves, but draws a random cycle, stage pair and $\delta\in\{1,\dots,5\}$ s, and accepts the move by the Metropolis rule \citep{kirkpatrick1983}. The temperature falls geometrically from $0.02\,J_0$ to $10^{-4}J_0$ over $250\,H(n-1)$ proposals, infeasible proposals are skipped, and the best plan seen is returned. Its random stream is reseeded at every decision, so runs are reproducible. The kinks of the change penalty and the integer grid can trap steepest descent, and annealing measures how much escaping these local optima is worth.
+
+Branch and bound (B\&B, \citealp{landdoig1960}) is the exact reference. It searches depth first over the cycles and, within a cycle, over the stages from last to first; stage 1 takes the remaining green, and each stage's values are restricted so that the remaining stages can still meet their bounds, so every leaf is feasible (\autoref{alg:bb}). Its bound rests on one property of \eqref{eq:queue}.
+\begin{proposition}\label{prop:mono}
+For fixed arrivals and initial queue, enlarging a lane group's green window never increases its queue at any instant.
+\end{proposition}
+Service can only lower the derivative of the queue, and the queue cannot become negative. Every term of \eqref{eq:J} except green moved is non-decreasing in the queue trajectories, so giving each unassigned stage the hull of all the windows it could still occupy yields a lower bound. Assigned stages keep their exact windows: stage 3 always ends at $C-Y_3-R_3$, so its window depends on $g_3$ alone. The change cost of a partly fixed cycle is bounded by the triangle inequality. The repository contains a proof of the proposition and of the validity of the bound, checked in the Lean theorem prover. Because it returns the true optimum of $J$, branch and bound measures the optimality gap of every heuristic, and unit tests confirm that it matches exhaustive enumeration.
+
+\begin{algorithm}[t]
+\caption{Branch and bound for one decision (depth first, children ordered by bound)}\label{alg:bb}
+\small
+\begin{algorithmic}[1]
+\REQUIRE queues $q(0)$, smoothed rates $\hat\lambda$, plan in force, horizon $H$
+\STATE $(\mathbf{g}^*, J^*) \leftarrow$ greedy plan and its objective \COMMENT{incumbent}
+\STATE \textsc{Expand}(empty partial plan)
+\RETURN $\mathbf{g}^*$
+\item[] \textbf{procedure} \textsc{Expand}($P$)
+\IF{$P$ fixes every stage of every cycle}
+  \STATE \textbf{if} $J(P)<J^*$ \textbf{then} $(\mathbf{g}^*,J^*)\leftarrow(P,J(P))$
+\ELSE
+  \STATE next variable: cycle $k$, stage $s\in\{3,2\}$ ($g_{k,1}$ takes the remaining green)
+  \STATE $V\leftarrow$ values of $g_{k,s}$ that leave the remaining stages within their bounds
+  \STATE $L(v)\leftarrow$ bound of $P\cup\{g_{k,s}=v\}$: hull windows for unassigned stages (\autoref{prop:mono}), triangle bound on green moved
+  \FOR{$v\in V$ in increasing $L(v)$}
+    \STATE \textbf{if} $L(v)\ge J^*$ \textbf{then} \textbf{break} \COMMENT{prune this child and all later ones}
+    \STATE \textsc{Expand}($P\cup\{g_{k,s}=v\}$)
+  \ENDFOR
+\ENDIF
+\end{algorithmic}
+\end{algorithm}
+
+Four fixed plans serve as baselines. \emph{Fixed-P} runs the programmed SEMEX greens (66/36/37 s). The field controller is actuated, so \emph{Fixed-V} holds the average greens that VISTRO estimates for it (81/21/37 s), which is closer to what drivers see. \emph{Fixed-T} and \emph{Fixed-D} are the best single fixed plans on the training scenarios, found by a 2 s grid search refined at 1 s. Fixed-T (\FixedTPlan\ s) minimises the same trade-off as the controllers, mean delay plus $w_B$ times worst-approach delay, and Fixed-D (\FixedDPlan\ s) minimises mean delay alone. Comparing them with the adaptive controllers separates the gain of re-splitting once from the gain of adapting every cycle. Every controller runs the SEMEX plan in the first cycle, before the detectors have counts.
+
+\subsection{Selection hyper-heuristic}\label{sec:hh}
+No single algorithm is best on both quality and cost: greedy is nearly free but approximate, and branch and bound is exact but exponential in the horizon. A selection hyper-heuristic (HH, \citealp{burke2013}) picks the algorithm to run at each decision from three features of the traffic state: the critical degree of saturation $X_c=\frac{C}{G}\sum_s y_s$; the demand change $\nu=\sum_A|c_A-\hat c_A|/\sum_A\hat c_A$, the relative gap between the last cycle's counts and their forecast, which reacts to surges; and the queue imbalance $u$, the largest minus the smallest queue per lane across approaches.
+
+To train it, all four algorithms solved each of the \NTrainStates\ decision states met along hill-climbing runs of the 18 training scenarios. Algorithm $a$ is scored by
+\[
+  \text{cost}_a = 100\,\frac{J_a-J^*}{J^*} + \kappa\,\frac{E_a}{10^4},
+\]
+its gap in percent plus its effort $E_a$, counted in objective evaluations (bound computations for branch and bound) and priced at $\kappa=\Kappa$\% per $10^4$ evaluations, which take about \MsPerTenThousand\ ms on our machine. Effort, unlike wall-clock time, is deterministic, so the learned rule is reproducible. The rules form a decision tree of depth at most two \citep{breiman1984}, with thresholds at the feature deciles, leaves of at least 20 states and each leaf assigned its least-cost algorithm. The tree is compared with the best single algorithm and with the per-step oracle, which picks the least-cost algorithm at each step in hindsight.
+
+\subsection{Time and space complexity}\label{sec:complexity}
+Let $n=3$ be the number of stages, $m=5$ the number of lane groups, $\Delta$ the grid step and $H$ the horizon. One evaluation of $J$ integrates $Hm$ closed-form queue segments, in $O(Hm)$ time and $O(m)$ space. Greedy makes $(G-\sum_s g_s^{\min})/\Delta$ heap operations and one evaluation, $O(\frac{G}{\Delta}\log n+Hm)$, independent of the size of the search space. Hill climbing evaluates $Hn(n-1)$ neighbours per iteration, and each improvement moves at least $\Delta$ seconds within bounded ranges, so the number of iterations $I$ is $O(HG/\Delta)$; starting from the plan in force, $I$ is a handful in practice. Annealing has a fixed budget of $B=250\,H(n-1)$ evaluations. Both local searches store only the current and the best plan, $O(Hn)$. Branch and bound visits $O(|\mathcal{X}_1|^H)$ leaves in the worst case, with $|\mathcal{X}_1|=O((G/\Delta)^{n-1})$, so its time is exponential in $H$, while depth-first search keeps only the current path and its sorted children, $O(H\,n\,G/\Delta)$ space. The hyper-heuristic adds $O(m)$ for the features and $O(1)$ for the tree. \autoref{tab:complexity} summarises the bounds and \autoref{sec:scaling} tests them.
+
+\subsection{Experimental design, metrics and validation}\label{sec:design}
+Each demand scenario covers 07:00 to 10:00 in 15-minute intervals, the window of the Distrito Tec counts. Lane group $i$ receives arrivals at rate $\lambda_i(t)=\rho\,V_i\,p(t)$, where $V_i$ is its VISTRO hourly volume, $\rho$ a demand level and $p(t)$ a time-of-day shape normalised so that the busiest hour of each count site has mean 1. The three evaluation scenarios are
+\begin{itemize}\setlength\itemsep{0pt}
+  \item the \emph{peak hour}: $\rho=1$ with the mean morning shape of the six sites, whose busiest hour carries \PeakHourShare\% of the documented volume because averaging smooths the individual peaks;
+  \item \emph{normal} traffic: $\rho=\OffpeakRatio$, the mean ratio of the lowest to the highest hour over the 18 counts, with the mean midday shape;
+  \item a \emph{surge}: normal traffic plus a step to twice the demand on Edison southbound from 08:00 to 08:45. The factor of two comes from the counts: over \NApproachWindows\ approach-level windows, the 95th percentile of the peak 15 minutes over the mean is \SurgePninetyfive, and the 90th percentile of 15-minute jumps is \JumpPninety. The 45-minute duration is an assumption.
+\end{itemize}
+
+VISTRO takes the peak 15 minutes ($V/\mathrm{PHF}$, 3193 veh/h eastbound) as the design flow and adds random and overflow delay, which gives its 81.4 s/veh. Our peak follows the observed shape without a PHF, so its busiest 15 minutes reach only \PeakShapeMax\ times the hourly rate and the scenario is milder than SEMEX's design condition; the design-hour test below covers the harsher case. The training scenarios, used only to set the weights, tune the fixed plans and learn the hyper-heuristic, use the 18 single-site profiles, levels from 0.6 to 1.0, surges of 1.5 to 2.5 times on rotating approaches and disjoint seeds. They share the six count sites with the evaluation scenarios, so the transfer is across profiles, levels and surges, not across locations.
+
+Nine controllers, the four fixed plans, the four algorithms and the hyper-heuristic, run each evaluation scenario with \NSeeds\ seeds. Within a seed all of them see the same Poisson arrivals (common random numbers), so differences come from the decisions alone. The simulator, not the controllers' model, measures the indicators: mean and worst-approach delay (queue integral per arrived vehicle), mean and maximum queue, overflow (vehicles still queued when their green ends), throughput, green moved and time per decision. All four algorithms are also solved on every decision state of the hyper-heuristic runs, which gives their optimality gaps, and separate experiments measure scaling and boundary cases.
+
+To validate the model, we ran it with VISTRO's effective greens and analysis volumes. It reproduces VISTRO's uniform delay $d_1$ within \DoneMaxDiff\ s/veh on every lane group (\autoref{tab:lanegroups}), which verifies the inputs, saturation flows and green windows but not the queue dynamics, because $d_1$ is itself a deterministic point-queue result. \NTests\ unit tests cover the feasibility rules, conservation of vehicles, Webster's uniform delay, the capacity of the simulator, branch and bound against exhaustive search and identical arrivals for every controller, and the simulator asserts that every applied plan is feasible.
+
+Two further experiments probe the assumptions. The \emph{design hour} replaces the busiest hour of the peak scenario (\DesignHour) with VISTRO's analysis volumes $V/\mathrm{PHF}$ for every lane group; VISTRO applies that rate over only 15 minutes, so holding it for an hour is deliberately harsher than SEMEX's design condition, while our peak is milder. A \emph{sensitivity study} changes one element at a time for hill climbing: the forecast, the horizon, the maximum-green envelope (with $r^{\min}_i$ held fixed), multiplicative detector error and the balance weight.
+
+\subsection{Software and reproducibility}\label{sec:tools}
+The prototype is a Python 3.12 package, \texttt{atsc}, built on NumPy, pandas and Matplotlib, with openpyxl to read the Distrito Tec spreadsheets and pytest for the tests; versions are pinned. A Jupyter notebook runs every experiment and regenerates every figure, table and computed number of this report, in about \RunMinutes\ minutes with eight parallel workers on an Apple M4 laptop, and a command-line demo runs one controller live. Every random stream is seeded, so every traffic result reproduces exactly. Code, data, notebook, tests and the Lean proof are public at \url{https://github.com/santihdzs/adaptive-signals}.
