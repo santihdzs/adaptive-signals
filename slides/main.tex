@@ -7,12 +7,17 @@
 % slide figures are the 300 dpi renders of the paper figures; numbers come from the same generated file
 \graphicspath{{figures/}{../paper/figures/}}
 \input{../paper/generated/numbers}
+\input{../paper/generated/extended}
 
 \usepackage{loomtheme}
 
-\title{From Traffic Data to Adaptive Signal Decisions}
-\subtitle{Greedy, local search, branch and bound and a hyper-heuristic at intersection 1010, Monterrey}
-\author{Santiago Hern\'andez Senosiain \quad A01787550\\[0.3em]\small TC2038 Advanced Algorithms Design, Situation Problem 3, with SEMEX}
+\title{Adaptive Green Splits for Intersection 1010, Monterrey}
+\subtitle{Greedy, local search, branch and bound and a selection hyper-heuristic}
+\author{\begin{tabular}{ll@{\hspace{2.5em}}ll}
+  Santiago Hern\'andez Senosiain & A01787550 & Farid Gabriel Velasco Mart\'inez & A01736669\\
+  Enzo Quiroz Monter & A01276322 & Emilio Moreno P\'erez & A01742134
+\end{tabular}}
+\institute{Team 2\\TC2038 Design and Analysis of Advanced Algorithms, Situation Problem 3, with SEMEX\\Professor: Dr.~Alfredo Alan Flores Sald\'ivar}
 \date{December 2026}
 
 \begin{document}
@@ -22,8 +27,9 @@
   \includegraphics[height=1.1cm]{tec_logo.png}\\[1.2em]
   {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}
   \vspace{0.3em}{\large\insertsubtitle\par}
-  \vspace{1.2em}{\insertauthor\par}
-  \vspace{0.3em}{\small\insertdate\par}
+  \vspace{1.0em}{\footnotesize\insertauthor\par}
+  \vspace{0.6em}{\footnotesize\insertinstitute\par}
+  \vspace{0.3em}{\footnotesize\insertdate\par}
 \end{frame}
 
 \begin{frame}{Outline}

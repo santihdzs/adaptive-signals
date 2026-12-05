@@ -18,13 +18,13 @@
 
 \begin{frame}{Four algorithms, one search space}
   \small
-  \begin{tabular}{p{0.2\textwidth}p{0.36\textwidth}p{0.36\textwidth}}
+  \begin{tabular}{p{0.19\textwidth}p{0.355\textwidth}p{0.355\textwidth}}
     \toprule
     & How & Why it fits\\
     \midrule
-    Greedy & next second of green to the most saturated stage & Webster's rule, microseconds, explainable\\
+    Greedy & next second of green to the most saturated stage & Webster's proportional rule, the baseline to beat\\
     Hill climbing & move 5 s then 1 s between stages, from the plan in force & small changes to a feasible plan, never infeasible\\
-    Simulated annealing & random moves, Metropolis acceptance & tests whether local optima exist\\
+    Annealing & random moves, Metropolis acceptance & tests whether local optima exist\\
     Branch and bound & DFS, bound from ``more green never adds queue'' & exact optimum, gives true optimality gaps\\
     \bottomrule
   \end{tabular}

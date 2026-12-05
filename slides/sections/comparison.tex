@@ -25,3 +25,47 @@
     Most of the steady-traffic gain is a \textbf{static re-split} toward the arterial. Adapting pays when demand moves: under the surge, the delay-tuned fixed plan collapses to \DelaySurgeFixedD\ s/veh (SB \WorstSurgeFixedD) while adaptive control holds \DelaySurgeBB.
   \end{block}
 \end{frame}
+
+\begin{frame}{Why optimisation beats fixed and proportional timing}
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig_tradeoff.png}\\[0.2em]
+  \footnotesize
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \textbf{Following demand}: any adaptive rule beats fixed plans when demand moves; on mean delay the proportional rule already matches B\&B
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \textbf{What the rule ignores}: balance and stability; gap to the optimal $J$: greedy \GapGreedy\%, HC \GapHC\%
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \textbf{A policy lever}: $w_B$ moves HC along a front (line); the rule is one point; B\&B certifies the optimum
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Stress test and robustness}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Design hour} (VISTRO's $V/\mathrm{PHF}$ held \DesignHour)
+      \begin{itemize}
+        \item Fixed-P \DesignFixedPDelay, Fixed-V \DesignFixedVDelay, Fixed-T \DesignFixedTDelay\ s/veh
+        \item B\&B \DesignBBDelay\ s/veh ($-$\DesignBBvsFixedV\% vs Fixed-V), zero infeasible plans
+        \item Greedy \DesignGreedyDelay\ s/veh but worst approach \DesignGreedyWorst\ vs \DesignBBWorst: the weights decide the trade-off
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{One change at a time} (hill climbing)
+      \begin{itemize}
+        \item Perfect forecast: at most $-$\PerfectGainMax\% delay
+        \item Detector error up to 25\%: at most \NoiseMaxAbs\%
+        \item Horizon: $H{=}1$ costs \HOneCostMin--\HOneCostMax\%, $H{=}3$ \HThreeCostMin--\HThreeCostMax\%
+        \item Max green $1.25\times$: +\EnvLowCostMin--\EnvLowCostMax\% delay; $2\times$: within \EnvHighMaxAbs\%
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{block}{Takeaway}
+    Prediction and detector precision are not the bottleneck; the maximum-green envelope and the balance weight are.
+  \end{block}
+\end{frame}
