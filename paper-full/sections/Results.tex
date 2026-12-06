@@ -1,0 +1,186 @@
+\section{Results}\label{sec:results}
+
+All results are measured in closed-loop simulation over \NSeeds\ seeds; none is a field measurement.
+
+\subsection{Comparison with the baselines}\label{sec:baselines}
+
+\begin{table}[t]
+  \centering
+  \caption{Indicators per scenario, mean over \NSeeds\ seeds: mean delay $d$ and worst-approach delay $d_w$ (s/veh), mean and maximum queued vehicles, overflow (veh per cycle), green moved $\Delta g$ (s per cycle) and computation time per decision. Seed-to-seed standard deviations of $d$ are at most \SdMaxAdaptive\ s/veh for the adaptive controllers and at most \SdMaxFixed\ s/veh for the fixed plans (\SdMaxFixedWhere). Throughput is limited by demand, \ThrNormal, \ThrPeak\ and \ThrSurge\ veh/h across controllers, except for Fixed-P at the peak (\ThrPeakFixedP).}
+  \label{tab:kpi}
+  \input{tables/kpi}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_kpi.pdf}
+  \caption{Mean and worst-approach delay per controller and scenario (log scale; bars show one standard deviation across seeds).}
+  \label{fig:kpi}
+\end{figure}
+
+Run as pure fixed time, the programmed SEMEX split fails at the peak. Eastbound demand exceeds the capacity of its 66 s green, and delay reaches \DelayPeakFixedP\ s/veh with a maximum queue of \QmaxPeakFixedP\ vehicles on average (\autoref{tab:kpi}, \autoref{fig:queue}). The field controller is actuated and passes unused side-street green to the arterial, so Fixed-P overstates the real problem, and Fixed-V is the fairer reference. Against Fixed-V, branch and bound cuts mean delay by \ImpNormalBBvsFixedV\%, \ImpPeakBBvsFixedV\% and \ImpSurgeBBvsFixedV\% in normal, peak and surge traffic, and the other algorithms come within about 1 s/veh of it (\autoref{fig:kpi}). \autoref{tab:approach} shows where the gain comes from: on eastbound Ruiz Cortines, delay falls from \DelayPeakFixedVEB\ to \DelayPeakBBEB\ s/veh at the peak, and westbound, which shares its stage, gains as well.
+
+The differences from Fixed-P and Fixed-V are more than six times the largest seed standard deviation of the adaptive controllers. Among greedy, annealing and branch and bound the differences stay below one standard deviation, and hill climbing trails them by one to three. Throughput is set by demand in every case except Fixed-P at the peak, so the gains are in waiting time, not in vehicles served.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_queue.pdf}
+  \caption{Vehicles queued at the intersection, mean per cycle over seeds (log scale). Fixed-P's peak queue grows to hundreds of vehicles, while the adaptive controllers coincide.}
+  \label{fig:queue}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Mean delay per approach (s/veh), mean over \NSeeds\ seeds. EB and WB share stage S1; NB is served by S2 and SB by S3.}
+  \label{tab:approach}
+  \input{tables/approach}
+\end{table}
+
+\subsection{Re-splitting once or adapting every cycle}\label{sec:resplit}
+Fixed-T and Fixed-D, the best fixed plans on the training scenarios, isolate the value of a static re-split. Fixed-D is slightly better than the adaptive controllers in normal traffic (\DelayNormalFixedD\ against \DelayNormalBB\ s/veh for branch and bound) and close to them at the peak (\DelayPeakFixedD\ against \DelayPeakBB), while branch and bound beats Fixed-T by \ImpNormalBBvsFixedT\%, \ImpPeakBBvsFixedT\% and \ImpSurgeBBvsFixedT\%. Most of the steady-traffic gain over Fixed-V is therefore a static re-split toward the arterial, which SEMEX could test in the field without new hardware.
+
+Adaptation buys robustness. Under the surge, Fixed-D's mean delay rises to \DelaySurgeFixedD\ s/veh, with southbound at \WorstSurgeFixedD, and Fixed-T's southbound reaches \WorstSurgeFixedT, while branch and bound holds \DelaySurgeBB\ s/veh with no approach above \WorstSurgeBB. A fixed plan is tuned to one demand pattern, and the more it favours the arterial, the worse it fails when demand moves: Fixed-D, at \FixedDPlan\ s, leaves the side streets the least green of all the plans.
+
+\subsection{What optimisation adds over fixed and proportional timing}\label{sec:why}
+Three effects account for the results.
+
+The gain over fixed plans comes from following demand. A fixed plan, programmed or tuned, serves one demand pattern, while the adaptive controllers move green to where the queues are, which is why they win under the surge. Any adaptive rule obtains this effect, the proportional one included: greedy matches branch and bound's mean delay in all three scenarios (\DelayNormalGreedy, \DelayPeakGreedy\ and \DelaySurgeGreedy\ against \DelayNormalBB, \DelayPeakBB\ and \DelaySurgeBB\ s/veh). Webster's rule approximately minimises the delay of undersaturated stages, so on mean delay alone optimisation adds almost nothing at this intersection.
+
+Optimising the full objective explains the remaining differences from greedy. The proportional rule equalises saturation and has no notion of service balance, plan stability or the horizon, all of which $J$ contains. On the \NStates\ evaluation decisions, greedy's plans are on average \GapGreedy\% worse in $J$ than the optimum, and at worst \GapMaxGreedy\% (\autoref{sec:scaling}). In measured indicators, hill climbing moves less green per cycle than greedy (\MovedPeakHC\ against \MovedPeakGreedy\ s at the peak) and protects the worst approach better (\WorstPeakHC\ against \WorstPeakGreedy\ s/veh at the peak, \WorstSurgeHC\ against \WorstSurgeGreedy\ in the surge), partly because it stops in local optima of the change penalty. Branch and bound, which optimises $J$ exactly, is not measurably different from greedy on these indicators, because its predicted gains in $J$ are small next to the randomness of arrivals.
+
+The third effect, explicit priorities, governs the trade-off between the arterial and the side streets. Varying $w_B$ moves hill climbing along a front between mean and worst-approach delay (\autoref{fig:tradeoff}), in normal traffic from \SensWbZeroDelayNormal\ and \SensWbZeroWorstNormal\ s/veh at $w_B=0$ to \SensWbTwoDelayNormal\ and \SensWbTwoWorstNormal\ s/veh at $w_B=2$, a range that extends the training grid. Greedy is a single point on this plot, with a mean delay between those of $w_B=0.25$ and $w_B=0.5$ and a worst approach 1 to 2 s/veh below the hill-climbing line, and it has no parameter that would move it toward the side streets. Larger values of $w_B$ reach worst-approach delays that greedy cannot.
+
+The fixed plans sit on either side of the front. Fixed-V lies above it in all three scenarios, so for the same mean delay a suitable $w_B$ gives a lower worst-approach delay. Fixed-T lies on or slightly below the front in steady traffic, consistent with \autoref{sec:resplit}, and far above it under the surge. The weights matter most under heavy load (\autoref{sec:designhour}).
+
+In short, the gain over fixed timing comes from adaptation rather than from optimisation as such. Over greedy, optimisation improves the objective by \GapGreedy\% on average but changes the measured indicators little. Its value is that the priorities become explicit weights that SEMEX can set, and that branch and bound certifies the plan it returns as optimal for those weights under the controller's model.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_tradeoff.pdf}
+  \caption{Mean against worst-approach delay. The line is hill climbing with $w_B\in\{0,0.25,0.5,1,2\}$, labelled by $w_B$ ($0.5$ is the evaluated weight); markers are the other controllers at their evaluated settings. Triangles at the top edge are off scale, with their value printed, and Fixed-P is off scale at the peak.}
+  \label{fig:tradeoff}
+\end{figure}
+
+\subsection{Response to a surge}\label{sec:surge}
+When Edison southbound demand doubles at 08:00 (\autoref{fig:surge}, \autoref{tab:response}), the detectors register it at the end of the first cycle. Hill climbing raises S3 from about \SBpreHC\ to \SBdurHC\ s and takes the time from the arterial, whose green falls from \ApreHC\ to \AdurHC\ s, so the cycle is redistributed rather than extended. The other adaptive controllers respond in the same way, raising S3 to between \SBdurBB\ and \SBdurGreedy\ s. Each reaches half of its response within \ReactHC\ cycles and recovers within \RecoverBB\ to \RecoverHC\ cycles after 08:45, damped by the smoothing and, for the optimisers, by the change penalty, and always within bounds. The fixed plans keep their split throughout.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_surge.pdf}
+  \caption{Surge scenario, mean over seeds: green of S3 (Edison SB) and S1 (Ruiz Cortines) per cycle, and the southbound queue. The shaded band marks the doubled southbound demand; dotted lines mark the S3 minimum and the S1 maximum green.}
+  \label{fig:surge}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Response to the southbound surge: mean S1/S2/S3 green (s) in the hour before, during (from the third surge cycle) and 20 to 50 minutes after the surge; cycles to half response and to recovery; mean southbound queue during the surge (veh).}
+  \label{tab:response}
+  \input{tables/response}
+\end{table}
+
+\subsection{Design-hour stress test}\label{sec:designhour}
+The evaluation peak is milder than SEMEX's design condition (\autoref{sec:design}). Holding VISTRO's analysis volumes from \DesignHour\ puts the eastbound arterial at a flow ratio of $3193/5228=0.61$, so it needs about \DesignEBNeed\ s of green per cycle just to keep up, while Fixed-V gives it 81 s (\autoref{fig:design}, \autoref{tab:design}). Fixed-V's queue grows through the hour to a maximum of \DesignFixedVQmax\ vehicles and is still above 90 vehicles half an hour later, for a mean delay of \DesignFixedVDelay\ s/veh, and the programmed split never recovers before 10:00 (\DesignFixedPDelay\ s/veh). Fixed-T, which gives the arterial 91 s, holds \DesignFixedTDelay\ s/veh, while Fixed-D gives it 99 s and starves the southbound approach, whose delay reaches \DesignFixedDWorst\ s/veh.
+
+The side streets' analysis volumes rise as well, so the adaptive controllers do not simply push S1 to its maximum. Branch and bound lowers S1 from about \DesignBBGOneBefore\ s in the preceding half hour to \DesignBBGOneDuring\ s, close to what the arterial needs, and raises S3 from \DesignBBGThreeBefore\ to \DesignBBGThreeDuring\ s. It clears the queue within a few cycles after the hour and holds a mean delay of \DesignBBDelay\ s/veh, \DesignBBvsFixedV\% less than Fixed-V, without a single infeasible plan.
+
+The design hour also shows the role of the weights. Greedy's mean delay is \DesignGreedyvsBB\% below branch and bound's (\DesignGreedyDelay\ against \DesignBBDelay\ s/veh), but its worst approach is worse (\DesignGreedyWorst\ against \DesignBBWorst\ s/veh). Equalising saturation keeps more green on the arterial (S1 at \DesignGreedyGOneDuring\ s during the hour against \DesignBBGOneDuring), while $w_B=\WBalance$, chosen on milder training traffic, makes the optimisers hold green for the side streets when the arterial is near capacity. The two plans encode different priorities, and the weights of $J$ let SEMEX choose between them.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_design.pdf}
+  \caption{Design-hour stress test, mean over \DesignSeeds\ seeds: vehicles queued (log scale) and green of S1 (Ruiz Cortines). The shaded band marks VISTRO's analysis volumes held for one hour; the dotted line marks the S1 maximum green.}
+  \label{fig:design}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Design-hour stress test, mean over \DesignSeeds\ seeds: mean and worst-approach delay and delay per approach (s/veh), maximum queue (veh), overflow (veh per cycle), green moved (s per cycle) and share of cycles with S1 at its maximum.}
+  \label{tab:design}
+  \input{tables/design}
+\end{table}
+
+\subsection{Sensitivity to the modelling choices}\label{sec:sensitivity}
+We changed one element at a time for hill climbing (\autoref{fig:sensitivity}, \autoref{tab:sensitivity}); in every variant the seed-to-seed standard deviation of mean delay is at most \SensMaxSd\ s/veh.
+
+A perfect forecast of the next two cycles lowers mean delay by at most \PerfectGainMax\%, and smoothing constants from 0.25 to 1 change it by at most \AlphaMaxAbs\%. A plausible reason is that demand changes slowly relative to one 150 s cycle and the queue detectors report what the counts miss, so a better forecaster would buy little here. Detector errors matter even less: multiplicative errors of 10\% and 25\% on counts and queues change mean delay by at most \NoiseMaxAbs\%, because smoothing averages the count errors and the change penalty keeps the controller from chasing them.
+
+The horizon matters more. With one cycle, mean delay rises by \HOneCostMin\% to \HOneCostMax\%, because the residual-queue term is then the only look-ahead. With three cycles, mean delay rises by \HThreeCostMin\% to \HThreeCostMax\% for a worst approach \HThreeWorstMin\% to \HThreeWorstMax\% lower, and plans barely move (\SensHThreeMoved\ s per cycle against \SensBaseMoved). The per-vehicle terms of $J$ are normalised over the whole horizon while the change penalty is not, so the balance between the terms shifts with $H$ and the weights chosen at $H=2$ do not transfer. Two cycles is also the longest horizon at which branch and bound stays affordable.
+
+Among the modelling assumptions, the maximum-green envelope matters most. At 1.25 times the programmed green, S1 sits at its maximum in \SOneMaxEnvLow\% of cycles and mean delay rises by \EnvLowCostMin\% to \EnvLowCostMax\%, while at 2 times it changes by at most \EnvHighMaxAbs\%. The gains grow with the envelope up to about 1.5 times the programmed greens and are flat beyond it; with the documented maxima, the programmed plan would be the only feasible one.
+
+The balance weight moves the controller along the front of \autoref{fig:tradeoff}. In normal traffic, raising $w_B$ from \WBalance\ to 2 changes mean delay by $\SensWbTwoChgNormal\%$ and the worst approach by $\SensWbTwoWorstChgNormal\%$. Within the range tested, it is the strongest lever in the study, stronger than any choice of algorithm.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_sensitivity.pdf}
+  \caption{Sensitivity of hill climbing: change in mean and worst-approach delay against the evaluated controller ($\alpha=0.5$, $H=2$, envelope $1.5\times$, exact detectors), per scenario, mean over \NSeeds\ seeds. \autoref{fig:tradeoff} shows the balance weight.}
+  \label{fig:sensitivity}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Sensitivity of hill climbing, mean over \NSeeds\ seeds: mean and worst-approach delay (s/veh) per scenario, and green moved (s per cycle) and time per decision (ms) averaged over the scenarios.}
+  \label{tab:sensitivity}
+  \input{tables/sensitivity}
+\end{table}
+
+\subsection{Computational efficiency and scalability}\label{sec:scaling}
+We timed the four algorithms on the same eight peak-hour decision states while growing $|\mathcal{X}|$ through $H\in\{1,\dots,4\}$ and $\Delta\in\{1,2,5\}$ s (\autoref{fig:runtime}, \autoref{tab:complexity}). The slopes of log-time against $\log|\mathcal{X}|$ match the analysis of \autoref{sec:complexity}: greedy is flat (\SlopeGreedy), hill climbing and annealing grow slowly (\SlopeHC\ and \SlopeSA), and branch and bound grows fastest (\SlopeBB). With 1 s resolution, branch and bound takes a median of \BBmsHOne\ ms at $H=1$ and \BBmsHTwo\ ms at $H=2$. At $H=3$ every state hit the cap of \BBNodeCap\ nodes, so \BBsHThree\ s is a lower bound, against \HCmsHThree\ ms for hill climbing. At $H=2$ branch and bound computes about \EffortBB\ bounds per decision, roughly a tenth of the $2.4\times10^6$ plans, yet its growth stays exponential, so exact search is practical online only for horizons of one or two cycles.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_runtime.pdf}
+  \caption{Time and objective evaluations (nodes for branch and bound) per decision against the size of the plan space, median over eight peak-hour states. ``Cap'' marks runs that reached the node limit, whose values are lower bounds.}
+  \label{fig:runtime}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Complexity per decision. Top: derived time and space bounds and measured slope of $\log t$ against $\log|\mathcal{X}|$. Bottom: optimality gap against branch and bound and effort, averaged over the \NStates\ evaluation decision states.}
+  \label{tab:complexity}
+  \input{tables/complexity}\\[2mm]
+  \input{tables/effort}
+\end{table}
+
+On the evaluation decision states (\autoref{tab:complexity}, bottom, and \autoref{fig:gaps}), greedy finds the optimum in only \OptGreedy\% of the states but is within 1\% of it in \GapBelowOneGreedy\%. Hill climbing is exact in \OptHC\% of the states, within 0.1\% in \GapBelowTenthHC\% and within 1\% in \GapBelowOneHC\%, with a worst case of \GapMaxHC\%: the kinks of the change penalty create local optima that steepest descent cannot leave, although they cost little. Annealing reaches the optimum in \OptSA\% of the states and stays within 0.1\% in \GapBelowTenthSA\%, at \SAoverHC\ times the time of hill climbing. Every heuristic decides in milliseconds, annealing, the slowest, in \MsSA\ ms on average, more than three orders of magnitude faster than the 150 s cycle, so the choice between them is one of quality, not of feasibility.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_gaps.pdf}
+  \caption{Distribution of the optimality gap of each heuristic over the \NStates\ evaluation decisions: share of decisions with a gap of at most $x$. The value at the left edge is, to within $10^{-4}$\%, the share solved exactly.}
+  \label{fig:gaps}
+\end{figure}
+
+\subsection{Selection hyper-heuristic}\label{sec:hhresults}
+\autoref{tab:hh} scores the rules on the \NStates\ evaluation decision states, which they never saw during training. At $\kappa=\Kappa$ the learned rule is ``\HHRule'': no split on a feature lowers the training cost, because the features barely predict which algorithm wins (the largest Spearman correlation between a feature and the gap of hill climbing is \RhoMaxFeature). The hyper-heuristic therefore coincides with the best single algorithm, \HHSingleName, with a mean gap of \HHGap\% at \HHEffort\ evaluations per decision. The oracle, which would have to run every algorithm to know the winner, reaches \OracleGap\% and agrees with the hyper-heuristic in \HHAgree\% of the steps (\autoref{fig:hh}). As the price of effort grows, the rule moves from branch and bound to annealing and then to hill climbing, but at no price does a split on the traffic state pay off. For this intersection, the hyper-heuristic adds nothing over the best single algorithm.
+
+\begin{table}[t]
+  \centering
+  \caption{Hyper-heuristic, best single algorithm and per-step oracle on the evaluation decision states, for several effort prices $\kappa$ (\% per $10^4$ evaluations). Gaps in \% of $J$, times in ms per decision.}
+  \label{tab:hh}
+  \input{tables/hh}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_hh.pdf}
+  \caption{Surge scenario, seed 0: critical degree of saturation $X_c$, demand change $\nu$ and queue imbalance $u$ (veh/lane), with the algorithm the hyper-heuristic selects and the per-step oracle choice ($\kappa=\Kappa$). The oracle's choice changes from step to step with no visible relation to the features.}
+  \label{fig:hh}
+\end{figure}
+
+\subsection{Boundary cases}\label{sec:robust}
+\autoref{tab:boundary} drives every algorithm through 3 h of constant demand at the edges of the model. At zero demand nothing queues and the plan stays put. When demand is 1.6 times the peak, whether on every approach or on the arterial alone, stage 1 sits at or near its 99 s maximum and queues grow without bound, since no feasible plan has the capacity. Without side-street demand, stage 1 again reaches its maximum and the side stages split the remaining 40 s between them: the fixed cycle forces 40 s of green to be shown where nobody needs it, a direct cost of coordination. Across all experiments the checker recorded no violation, and the simulator rejects plans with a 149 or 151 s cycle, greens outside the bounds or fractional seconds.
+
+\begin{table}[t]
+  \centering
+  \caption{Boundary cases with constant demand for 3 h: mean green of S1/S2/S3 per algorithm, range over all algorithms (s), feasibility violations and range of mean delay (s/veh).}
+  \label{tab:boundary}
+  \input{tables/boundary}
+\end{table}
+
+\subsection{Where the adaptive controllers lose}\label{sec:lose}
+Adaptation does not help every road user. The Edison approaches pay for the arterial's gain (\autoref{tab:approach}): at the peak, northbound and southbound see \DelayPeakBBNB\ and \DelayPeakBBSB\ s/veh under branch and bound, against \DelayPeakFixedPNB\ and \DelayPeakFixedPSB\ under Fixed-P and \DelayPeakFixedVNB\ and \DelayPeakFixedVSB\ under Fixed-V. The documented plans give southbound 37 s, while the objective moves green to the 2733 veh/h arterial and returns only part of it through the balance term.
+
+In the surge, southbound fares worse than under the documented plans (\DelaySurgeBBSB\ against \DelaySurgeFixedVSB\ s/veh). The documented 37 s of southbound green has spare capacity for the doubled demand, while the adaptive controllers enter the surge with a lean southbound green of about \SBpreBB\ s and need \ReactBB\ cycles to reach half of their response (\autoref{tab:response}).
+
+Finally, a lower predicted $J$ does not translate one-to-one into better measured indicators, because forecasts are smoothed counts and arrivals are random. Branch and bound is exact for $J$, yet greedy matches it on mean delay and hill climbing protects the worst approach better (\autoref{sec:why}).

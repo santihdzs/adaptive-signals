@@ -1,0 +1,116 @@
+\documentclass[pdftex,11pt,a4paper]{article} 
+% margin size
+\usepackage[margin=1in]{geometry}
+
+% Math and algorithms
+\usepackage{amsmath,amssymb,amsthm,esint}  % For both in-line and equation mode
+\usepackage{bbm}
+\usepackage{mathdots}
+\usepackage{bm}
+\usepackage{algorithm}
+\usepackage{algorithmic} % Algorithm styles, need to be nested for the example shown
+\usepackage{aliascnt}
+\numberwithin{equation}{section} % Numbering of our equations per section
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\usepackage{setspace} %Spacing on the front page for crest and titles
+\usepackage[]{fncychap} % Styles can be Sonny, Lenny, Glenn, Conny, Rejne, Bjarne and Bjornstrup
+\usepackage[hyphens]{url} % Deals with hyphens in urls to make them clickable
+\usepackage{xcolor} % Great if you want coloured text
+
+% Figures
+\usepackage{wrapfig}
+\usepackage{graphicx} % Inserting images
+\graphicspath{{figures/}{../paper/figures/}}
+% shared tables, figures and generated numbers live in ../paper
+\makeatletter\def\input@path{{./}{../paper/}}\makeatother
+\usepackage{caption}
+\usepackage{float}
+
+% Tables
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow} 
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{4pt}
+
+% Appendix
+\usepackage{appendix} 
+
+\usepackage{natbib}
+\usepackage{comment}
+
+% Tikz figures
+\usepackage{tikz}
+\newcommand{\ImageWidth}{14cm} 
+\usetikzlibrary{decorations.pathreplacing,positioning, arrows.meta} 
+\definecolor{loomink}{HTML}{323034}
+\definecolor{loomgray}{HTML}{d9d9d9}
+\definecolor{loomteal}{HTML}{8dd3c7}
+\definecolor{loomyellow}{HTML}{ffed6f}
+\definecolor{loomorange}{HTML}{fdb462}
+\definecolor{loompink}{HTML}{fccde5}
+\definecolor{loomgreen}{HTML}{ccebc5}
+\definecolor{loomlav}{HTML}{bebada}
+
+% Fancy headers and footnotes
+\usepackage{fancyhdr}
+\usepackage[symbol]{footmisc}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}} 
+
+% Hyperlinks and auto-references
+\usepackage[hidelinks]{hyperref}  
+\def\sectionautorefname{Section}
+\def\subsectionautorefname{Section}
+\def\algorithmautorefname{Algorithm}
+\def\appendixname{Appendix}
+\newcommand{\propositionautorefname}{Proposition}
+\newcommand{\lemmaautorefname}{Lemma}
+\newcommand{\definitionautorefname}{Definition}
+\newcommand{\corollaryautorefname}{Corollary}  
+
+\setlength{\footnotesep}{0.5cm}
+\input{generated/numbers}
+\input{generated/extended}
+% let floats share pages with text
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.75}
+\captionsetup{font=small,skip=4pt}
+\setlength{\bibsep}{2pt}
+\renewcommand{\bibfont}{\small}
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.6ex \@plus .5ex \@minus .2ex}{-1em}{\normalfont\normalsize\bfseries}}
+\makeatother
+\defcitealias{semexcc1010}{SEMEX plan CC 1010}
+\defcitealias{semexdistritotec}{SEMEX Distrito Tec study}
+%%%%%%%%%%%%%%%%%%%%%%%%%% DOCUMENT STARTS %%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
+
+\begin{document} 
+% Front page 
+\input{preamble/front-page}
+\input{preamble/contents}
+\input{preamble/abstract}
+
+% Sections
+\input{sections/Introduction}
+\input{sections/Methodology}
+\input{sections/Results}
+\input{sections/Discussion}
+\input{sections/Conclusion}
+
+\bibliographystyle{apalike}
+\bibliography{../paper/references}
+
+\clearpage
+\begin{appendices}
+\input{appendices/appendix}
+\end{appendices}
+
+\end{document}

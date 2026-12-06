@@ -1,0 +1,109 @@
+\section{Validity of the branch-and-bound bound}\label{app:proof}
+
+This appendix proves that the bound $L$ of \autoref{alg:bb} never exceeds the objective of any completion of a partial plan, so pruning cannot discard the optimum. Three lemmas isolate the properties the bound uses; \autoref{thm:bound} combines them, and \autoref{app:lean} describes the machine-checked version.
+
+\subsection{Setting}
+
+A partial plan $P$ fixes the greens of the cycles before the current cycle $k$ and of a set $F$ of stages of cycle $k$. In the branching order of \autoref{alg:bb}, $F$ is empty or $\{3\}$ (fixing stages 3 and 2 fixes stage 1 as well), so the window of every fixed stage depends on fixed greens only. The other stages of cycle $k$, the set $U$, and every stage of cycles $k+1,\dots,H$ are free. A \emph{completion} of $P$ is a feasible plan $\mathbf{g}\in\mathcal{X}$ that agrees with $P$ on every fixed green. Under $\mathbf{g}$, lane group $i$ is green on $W_i(\mathbf{g})\subseteq[0,HC]$, the union of the windows of its stage over the horizon. The bound $L(P)$ evaluates \eqref{eq:J} with
+\begin{enumerate}\setlength\itemsep{0pt}
+  \item[(a)] the exact window of every fixed stage;
+  \item[(b)] for every free stage and cycle, the \emph{hull} of the windows the stage can occupy in that cycle in some completion, that is, the smallest interval containing all of them;
+  \item[(c)] green moved counted exactly for the fixed greens, as $\tfrac12\,\bigl|r_k-\sum_{s\in U}g_{k-1,s}\bigr|$ for the free stages of cycle $k$, where $r_k$ is the green they must share, and as zero for later cycles.
+\end{enumerate}
+Write $W^L_i$ for the green time of lane group $i$ under (a) and (b), and $q^L_i$ for its queue.
+
+\subsection{Three lemmas}
+
+\begin{lemma}[comparison]\label{lem:comparison}
+Let $\lambda\ge0$ be integrable, $s>0$, and $W\subseteq W'\subseteq[0,T]$. If $q$ and $q'$ solve \eqref{eq:queue} with green windows $W$ and $W'$ and $q'(0)\le q(0)$, then $q'(t)\le q(t)$ for every $t\in[0,T]$.
+\end{lemma}
+
+\begin{proof}
+Let $D=q'-q$, a continuous function with $D(0)\le0$, and suppose that $D(t_1)>0$ for some $t_1$. Let $t_0=\sup\{t<t_1 : D(t)\le0\}$, so that $D(t_0)=0$ and $D>0$ on $(t_0,t_1]$. On that interval $q'>q\ge0$, so $q'$ is never empty and is served at the full rate whenever it has green, while $q$ is served at a rate of at most $s$ and only during $W$. Almost everywhere on $(t_0,t_1]$,
+\[
+  \dot q' = \lambda - s\,\mathbbm{1}[t\in W']
+  \qquad\text{and}\qquad
+  \dot q \;\ge\; \lambda - s\,\mathbbm{1}[t\in W] \;\ge\; \lambda - s\,\mathbbm{1}[t\in W'] = \dot q',
+\]
+where the second inequality uses $W\subseteq W'$. Hence $D$ is non-increasing on $(t_0,t_1]$ and $D(t_1)\le D(t_0)=0$, a contradiction.
+\end{proof}
+
+\autoref{prop:mono} is the case $q'(0)=q(0)$. The lemma is stated for a smaller initial queue because the Lean version proves that general form by induction; the theorem below needs only equal initial queues.
+
+\begin{lemma}[monotone terms]\label{lem:terms}
+The mean delay, residual queue and worst-approach terms of \eqref{eq:J} are non-decreasing in the queue trajectories: if $q'_i\le q_i$ pointwise for every lane group $i$, each of the three terms is no larger under $q'$ than under $q$.
+\end{lemma}
+
+\begin{proof}
+The normalisers $N$ and $N_A$ depend only on the initial queues and the forecast, not on the plan. Mean delay and each per-approach delay are integrals of the queues with positive coefficients, and the residual queue is a positive combination of the final queues $q_i(HC)$. A maximum of non-decreasing functions is non-decreasing, and $w_B\ge0$.
+\end{proof}
+
+\begin{lemma}[change cost]\label{lem:change}
+If the free stages of cycle $k$ share $r_k$ seconds of green, $\sum_{s\in U}g_{k,s}=r_k$, then
+\[
+  \tfrac12\sum_{s\in U}\bigl|g_{k,s}-g_{k-1,s}\bigr| \;\ge\; \tfrac12\,\Bigl|\,r_k-\sum_{s\in U}g_{k-1,s}\Bigr|.
+\]
+\end{lemma}
+
+\begin{proof}
+The right-hand side is $\tfrac12\bigl|\sum_{s\in U}(g_{k,s}-g_{k-1,s})\bigr|$; apply the triangle inequality.
+\end{proof}
+
+\subsection{The bound}
+
+\begin{theorem}\label{thm:bound}
+For every partial plan $P$ and every completion $\mathbf{g}$ of $P$, $L(P)\le J(\mathbf{g})$.
+\end{theorem}
+
+\begin{proof}
+Fix a completion $\mathbf{g}$.
+\begin{enumerate}\setlength\itemsep{0pt}
+  \item \emph{Green times.} Fixed stages have the same windows under $L$ and under $\mathbf{g}$. The window of a free stage under $\mathbf{g}$ is one of the windows it can occupy, so it lies in the hull. Hence $W_i(\mathbf{g})\subseteq W^L_i$ for every lane group.
+  \item \emph{Queues.} By \autoref{lem:comparison} with equal initial queues, $q^L_i(t)\le q_i(t)$ on $[0,HC]$ for every lane group.
+  \item \emph{Queue terms.} By \autoref{lem:terms}, the mean delay, residual queue and worst-approach terms of $L(P)$ are at most those of $J(\mathbf{g})$.
+  \item \emph{Green moved.} Fixed greens contribute the same change in both. The free stages of cycle $k$ contribute at least the term in (c) by \autoref{lem:change}, and later cycles contribute a non-negative amount where the bound counts zero.
+\end{enumerate}
+Adding steps 3 and 4 with $w_C\ge0$ gives $L(P)\le J(\mathbf{g})$.
+\end{proof}
+
+\begin{corollary}\label{cor:prune}
+Pruning a child whose bound reaches the incumbent, $L\ge J^*$, never discards a plan better than the incumbent, so \autoref{alg:bb} returns a minimiser of $J$ over $\mathcal{X}$.
+\end{corollary}
+
+Children are expanded in increasing order of their bound, so once one child is pruned all later children of the same node can be pruned too. The unit tests confirm the corollary empirically: on random states, branch and bound returns the same objective as exhaustive enumeration.
+
+\subsection{Machine-checked version}\label{app:lean}
+
+Its core lemmas are also checked in Lean~4 \citep{demoura2021} for the discrete model the evaluation simulator integrates. Every second, an integer number of arrivals joins the queue and a green lane group serves at most $s$ vehicles, $q\leftarrow q+a-\min(q+a,\,s\,\mathbbm{1}[\text{green}])$. Counting vehicles in units of $1/3600$ turns every saturation flow in veh/h into an integer service per second, so this model is exact over the natural numbers, with truncated subtraction playing the role of the minimum. The file \texttt{proofs/Bound.lean} uses only the Lean core library, checks in about a second, and depends only on Lean's standard axioms. There the weights and normalisers are non-negative integers, which loses no generality for rational values, since multiplying $J$ by a common denominator preserves every inequality. \autoref{tab:lean} lists what each Lean theorem establishes. Lean does not check the assembly of the four steps, the worst-approach term computed from queues, the link between the discrete and the continuous model, or the pruning corollary; those rest on the proofs above.
+
+\begin{table}[h]
+\centering
+\caption{Results of this appendix and the Lean theorems that check their discrete counterparts.}
+\label{tab:lean}
+\footnotesize
+\begin{tabular}{@{}llp{6.4cm}@{}}
+\toprule
+Result & Lean theorem & Statement \\
+\midrule
+\autoref{lem:comparison} & \texttt{queue\_mono} & larger windows and a smaller initial queue give a smaller queue \\
+\autoref{lem:terms} & \texttt{total\_mono}, \texttt{worst\_mono} & delay integral and worst approach are monotone \\
+ & \texttt{queueCost\_mono} & the weighted queue terms are monotone \\
+\autoref{lem:change} & \texttt{moved\_ge} & $\bigl|\sum(g-p)\bigr|\le\sum|g-p|$ \\
+\autoref{thm:bound}, step 1, one cycle & \texttt{hull\_contains} & the hull contains each window \\
+\autoref{thm:bound}, steps 1--3, one lane group & \texttt{hull\_bound} & delay and residual queue under the hull are lower bounds \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducing the results}\label{app:repro}
+
+The repository (\url{https://github.com/santihdzs/adaptive-signals}) holds the package \texttt{atsc}, the Distrito Tec counts, the notebook \texttt{notebooks/adaptive\_signals.ipynb}, the tests and the Lean proof. With Python 3.12 and the pinned requirements:
+\begin{itemize}\setlength\itemsep{0pt}
+  \item \texttt{python -m atsc.experiments} runs the core experiments into \texttt{results/};
+  \item \texttt{python -m atsc.report} writes their figures, tables and numbers;
+  \item \texttt{python -m atsc.extended} runs the design hour and the sensitivity study;
+  \item \texttt{python -m atsc.extended --report} writes their figures, tables and numbers;
+  \item \texttt{pytest} runs the \NTests\ unit tests;
+  \item \texttt{lean Bound.lean}, run in \texttt{proofs/}, checks the proof of \autoref{app:lean}.
+\end{itemize}
+The notebook runs the Python steps in order. Every result computed by the experiments enters the text through a generated macro, so those numbers cannot drift from the code; only the documented inputs, such as volumes and programmed greens, are typed by hand.

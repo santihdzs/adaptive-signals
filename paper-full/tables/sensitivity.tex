@@ -1,0 +1,30 @@
+\begin{scriptsize}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Hill climbing variant & \multicolumn{3}{c}{Mean delay $d$} & \multicolumn{3}{c}{Worst approach $d_w$} & $\Delta g$ & ms \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & Normal & Peak & Surge & Normal & Peak & Surge &  &  \\
+\midrule
+evaluated ($\alpha=0.5$, $H=2$, $1.5\times$, $w_B=0.5$) & 23.5 & 27.0 & 26.4 & 62.1 & 63.9 & 61.6 & 2.8 & 0.68 \\
+\midrule
+smoothing $\alpha=0.25$ & 23.3 & 27.0 & 26.4 & 62.1 & 64.1 & 61.7 & 2.6 & 0.65 \\
+smoothing $\alpha=0.75$ & 23.5 & 27.3 & 26.5 & 61.9 & 63.5 & 61.2 & 3.1 & 0.71 \\
+last count only ($\alpha=1$) & 23.6 & 27.6 & 26.6 & 61.9 & 63.4 & 61.2 & 3.5 & 0.75 \\
+perfect forecast & 23.6 & 26.6 & 26.0 & 61.9 & 64.4 & 61.9 & 2.4 & 0.66 \\
+\midrule
+horizon $H=1$ & 25.2 & 29.5 & 27.5 & 63.1 & 65.0 & 62.7 & 3.6 & 0.18 \\
+horizon $H=3$ & 28.5 & 29.6 & 30.4 & 58.2 & 62.8 & 60.3 & 0.6 & 0.88 \\
+\midrule
+max green $1.25\times$ SEMEX & 29.1 & 33.8 & 29.8 & 56.1 & 57.2 & 57.4 & 1.7 & 0.46 \\
+max green $2\times$ SEMEX & 23.3 & 27.0 & 26.3 & 62.4 & 64.6 & 61.6 & 2.8 & 0.74 \\
+\midrule
+detector error $\sigma=0.1$ & 23.4 & 26.9 & 26.4 & 62.2 & 64.1 & 61.5 & 2.8 & 0.68 \\
+detector error $\sigma=0.25$ & 23.4 & 27.0 & 26.2 & 62.4 & 64.4 & 61.7 & 2.9 & 0.67 \\
+\midrule
+$w_B=0$ & 22.6 & 26.0 & 25.6 & 63.6 & 69.7 & 72.8 & 1.1 & 0.29 \\
+$w_B=0.25$ & 22.7 & 26.1 & 25.1 & 64.5 & 68.1 & 64.8 & 1.5 & 0.33 \\
+$w_B=1$ & 33.2 & 33.4 & 35.5 & 51.8 & 56.7 & 51.2 & 2.5 & 0.80 \\
+$w_B=2$ & 41.6 & 38.1 & 42.4 & 46.1 & 53.4 & 46.5 & 4.1 & 1.03 \\
+\bottomrule
+\end{tabular}
+\end{scriptsize}
